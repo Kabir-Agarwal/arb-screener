@@ -22,4 +22,27 @@ var last=Date.now();
 function poll(){fetch('?json=1&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.data){D=j.data;M=j.meta;last=Date.now();stats();rnd()}}).catch(function(){})}
 setInterval(poll,5000);
 setInterval(function(){var el=document.getElementById('live');if(el)el.textContent='updated '+Math.round((Date.now()-last)/1000)+'s ago'},1000);
+</script>
+<script>
+(function(){
+var COINS=["BTC","ETH","SOL","XRP","DOGE","BNB","ADA","LINK","AVAX","LTC","TRX","DOT","MATIC","SHIB"];
+var EXCH=["Binance","OKX","Gate.io"];
+var px={};COINS.forEach(function(c){px[c]={}});
+var status={};
+function setStat(){var el=document.getElementById('wsstat');if(!el)return;el.innerHTML=EXCH.map(function(e){var s=status[e]||'…';var col=s==='on'?'var(--acc)':(s==='err'||s==='off')?'var(--red)':'var(--dim)';return '<span style="color:'+col+'">'+e+' '+s+'</span>'}).join(' &nbsp; ')}
+function render(){
+var head=document.getElementById('wshead');if(head&&!head.children.length){head.innerHTML='<th>Coin</th>'+EXCH.map(function(e){return '<th class=n>'+e+'</th>'}).join('')+'<th class=n>Max gap%</th><th class=n>Net%</th>'}
+var body=document.getElementById('wsrows');if(!body)return;
+body.innerHTML=COINS.map(function(c){
+var cells=EXCH.map(function(e){var o=px[c][e];return '<td class=n>'+(o&&o.p>0?Number(o.p).toLocaleString(undefined,{maximumFractionDigits:6}):'-')+'</td>'}).join('');
+var ps=[];EXCH.forEach(function(e){if(px[c][e]&&px[c][e].p>0)ps.push(px[c][e].p)});
+var gap='-',net='-',ncol='var(--dim)';
+if(ps.length>=2){var lo=Math.min.apply(null,ps),hi=Math.max.apply(null,ps);gap=((hi-lo)/lo*100).toFixed(3);var nv=(hi*0.999/(lo*1.001)-1)*100;net=nv.toFixed(3);ncol=nv>0?'var(--acc)':'var(--red)'}
+return '<tr><td>'+c+'</td>'+cells+'<td class="n g">'+gap+'</td><td class=n style="color:'+ncol+'">'+net+'</td></tr>'}).join('')}
+function up(c,e,p){if(px[c]&&p>0)px[c][e]={p:+p}}
+try{var bs=COINS.map(function(c){return c.toLowerCase()+'usdt@ticker'}).join('/');var wb=new WebSocket('wss://stream.binance.com:9443/stream?streams='+bs);wb.onopen=function(){status.Binance='on';setStat()};wb.onclose=function(){status.Binance='off';setStat()};wb.onerror=function(){status.Binance='err';setStat()};wb.onmessage=function(m){try{var j=JSON.parse(m.data).data;if(j){up((j.s||'').replace('USDT',''),'Binance',j.c)}}catch(e){}}}catch(e){status.Binance='err'}
+try{var wo=new WebSocket('wss://ws.okx.com:8443/ws/v5/public');wo.onopen=function(){status.OKX='on';setStat();wo.send(JSON.stringify({op:'subscribe',args:COINS.map(function(c){return {channel:'tickers',instId:c+'-USDT'}})}));setInterval(function(){try{wo.send('ping')}catch(e){}},25000)};wo.onclose=function(){status.OKX='off';setStat()};wo.onerror=function(){status.OKX='err';setStat()};wo.onmessage=function(m){try{if(m.data==='pong')return;var j=JSON.parse(m.data);if(j.data)j.data.forEach(function(d){up((d.instId||'').replace('-USDT',''),'OKX',d.last)})}catch(e){}}}catch(e){status.OKX='err'}
+try{var wg=new WebSocket('wss://api.gateio.ws/ws/v4/');wg.onopen=function(){status['Gate.io']='on';setStat();wg.send(JSON.stringify({time:Math.floor(Date.now()/1000),channel:'spot.tickers',event:'subscribe',payload:COINS.map(function(c){return c+'_USDT'})}))};wg.onclose=function(){status['Gate.io']='off';setStat()};wg.onerror=function(){status['Gate.io']='err';setStat()};wg.onmessage=function(m){try{var j=JSON.parse(m.data);if(j.event==='update'&&j.result){var d=j.result;up((d.currency_pair||'').replace('_USDT',''),'Gate.io',d.last)}}catch(e){}}}catch(e){status['Gate.io']='err'}
+setStat();render();setInterval(render,1000);
+})();
 </script></body></html>"""
