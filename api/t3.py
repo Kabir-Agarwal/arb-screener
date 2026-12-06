@@ -16,7 +16,7 @@ function rnd(){
 Array.prototype.forEach.call(document.querySelectorAll('thead th'),function(th){th.onclick=function(){var k=th.getAttribute('data-k');if(!k)return;if(sk===k)sd=-sd;else{sk=k;sd=(k==="coin"||k==="buy"||k==="sell")?1:-1}rnd()}});
 document.getElementById('rows').addEventListener('click',function(e){var t=e.target;while(t&&t.nodeName!=="TR")t=t.parentNode;if(t&&(""+t.className).indexOf("trh")>=0){var k=t.getAttribute('data-k');collapsed[k]=!collapsed[k];rnd()}});
 document.getElementById('q').oninput=rnd;document.getElementById('mg').oninput=rnd;
-document.getElementById('foot').innerHTML="Net = gross minus both legs' taker fee. Assumed taker fees: KuCoin 0.10%, OKX 0.10%, Gate.io 0.10%, MEXC 0.05%, Crypto.com 0.075% (varies by VIP tier). Net still excludes withdrawal/network fees, transfer time and tax. Coins matched by ticker + 15% price-sanity band. Scanned "+M.generated+". <b>Not financial advice.</b>";
+document.getElementById('foot').innerHTML="Net = gross minus both legs' taker fee. Assumed taker fees: KuCoin 0.10%, OKX 0.10%, Gate.io 0.10%, MEXC 0.05%, Crypto.com 0.075%, CoinDCX 0.50%, WazirX 0.20% (varies by tier); INR pairs also include 1% TDS on the sell leg. Net still excludes withdrawal/network fees and transfer time. Coins matched by ticker + 15% price-sanity band. Scanned "+M.generated+". <b>Not financial advice.</b>";
 stats();rnd();
 var last=Date.now();
 function poll(){fetch('?json=1&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.data){D=j.data;M=j.meta;last=Date.now();stats();rnd()}}).catch(function(){})}
