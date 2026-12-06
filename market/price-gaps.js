@@ -16,7 +16,8 @@ function monitorRate(quote, records, now, ttl) {
 function sameFeed(a,b) {
   if(a.name===b.name) return true;
   if(a.quote!==b.quote) return false;
-  if(a.quote==='USDT' && [a.name,b.name].includes('Binance') && [a.name,b.name].includes('CoinDCX')) return true;
+  const binanceRouted=['Binance','CoinDCX','Inocyx'];
+  if(a.quote==='USDT' && binanceRouted.includes(a.name) && binanceRouted.includes(b.name)) return true;
   return a.quote==='INR' && [a.name,b.name].includes('Inocyx') && [a.name,b.name].includes('CoinSwitchX');
 }
 function widestGap(quotes, sideMode) {

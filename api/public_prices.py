@@ -35,7 +35,8 @@ def tickers(venue, data):
         return
     for row in data:
         if venue == "MEXC":
-            yield row["symbol"], row.get("lastPrice"), row.get("closeTime")
+            # closeTime is the rolling stats window end, not the last trade.
+            yield row["symbol"], row.get("lastPrice"), None
         elif venue == "ZebPay":
             yield row["pair"], row.get("market"), None
         else:
