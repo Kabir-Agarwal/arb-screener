@@ -31,14 +31,15 @@ function renderBest(r){
   const box=el('bestArb'); if(!box) return;
   if(!r){ box.className='best'; box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now</span><span class=dim>No positive gap right now.</span>'; return; }
   const green=tradableNow(r); box.className=green?'best live':'best';
+  const loop=r.kind==='Triangular'||r.kind==='Cross-quote';
   const b=r.steps.find(x=>x.side==='buy'), s=r.steps.find(x=>x.side==='sell'), ad=r.steps.find(x=>x.ad);
   const m=(v,q)=>{const k=toINR(v,q);return k!=null?'₹'+format.format(k):format.format(v)+' '+q;};
   const p=r.profit!=null?r.profit:r.indicativeProfit;
   const pStr=p==null?'—':(r.profit!=null?'':'~')+(toINR(p,r.start)!=null?'₹'+format.format(toINR(p,r.start)):format.format(p)+' '+r.start);
   const size=r.size!=null?format.format(r.size)+' '+r.start:(r.capSize!=null?'up to '+format.format(r.capSize)+' '+r.start:'—');
+  const line=(loop||!b||!s||!b.p||!s.p)?esc(r.steps[0].venue)+' loop: '+esc([r.start,...r.steps.map(x=>x.to)].join(' → ')):'BUY '+esc(b.venue)+' @ '+m(b.p.ask,b.p.quote)+' &rarr; SELL '+esc(s.venue)+' @ '+m(s.p.bid,s.p.quote)+(ad?' &middot; P2P '+format.format(ad.ad.rate)+' ₹/USDT':'');
   box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now'+(green?' <span class=badge>&#10003; TRADABLE NOW</span>':'')+'</span>'+
-    '<b>'+esc(r.coin)+'</b> &middot; ['+esc(r.kind)+'] &middot; Net <b>'+percent(r.net)+'</b><br>'+
-    'BUY '+esc(b.venue)+' @ '+m(b.p.ask,b.p.quote)+' &rarr; SELL '+esc(s.venue)+' @ '+m(s.p.bid,s.p.quote)+(ad?' &middot; P2P '+format.format(ad.ad.rate)+' ₹/USDT':'')+'<br>'+
+    '<b>'+esc(r.coin)+'</b> &middot; ['+esc(r.kind)+'] &middot; Net <b>'+percent(r.net)+'</b><br>'+line+'<br>'+
     'Max profit <b>'+pStr+'</b> &middot; position '+size+' &middot; <span class=dim>'+(green?'confirm P2P offer + pre-fund to lock it':esc(r.reasons.join(' · ')||'indicative'))+'</span>';
 }
 function metrics(r){
@@ -110,6 +111,9 @@ function render(){
   renderBest(opps[0]&&opps[0].net>0?opps[0]:null);
   el('oppHint').textContent='All pure-arb types pooled (spatial, INR routed, triangular, cross-quote), de-duped, best net first. Net = after fees, 0.5% slippage per leg, 1% TDS on INR sells, and the live P2P rate. "Capital req." is the ₹ you deploy on the shown size; pre-funding both sides is roughly double.';
   el('oppRows').innerHTML=opps.map((r,i)=>oppRow(r,i+1)).join('')||'<tr><td colspan=9>No positive price gap on any live venue right now.</td></tr>';
+  const live=opps.filter(tradableNow);
+  const tot=live.reduce((a,r)=>{const k=toINR(r.profit!=null?r.profit:r.indicativeProfit,r.start);return a+(k||0);},0);
+  if(el('totProfit')) el('totProfit').innerHTML='Max profit now<b>₹'+format.format(tot)+'</b>'+live.length+' tradable &middot; sum';
   el('wshead').innerHTML='<tr><th class=rk>#</th><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
   const matrix=[];
   COINS.forEach((coin,i)=>{
