@@ -10,9 +10,12 @@ input,button,select{font:inherit}button{padding:6px 10px;border-radius:6px;borde
 .best{margin:14px 0;padding:14px 16px;border:2px solid var(--acc);border-radius:10px;background:#0f2a1e;line-height:1.6}.best .lbl{color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:11px;display:block;margin-bottom:6px}.best b{color:#aff4ce}.best .dim{color:var(--dim);font-size:12px}
 </style></head><body><div class=wrap>
 <header><div class=logo>A</div><div><h1>Arb Screener</h1><div class=sub>Cross-exchange crypto markets</div></div></header>
-<h2>Spot arbitrage matrix</h2>
+<h2>Arbitrage opportunities right now</h2>
 <div id=bestArb class=best></div>
-<div class=bar><label>Market <select id=market></select></label><label>Your P2P cap (INR) <input type=number min=0 step=any id=p2pLimit placeholder="Offer limit"></label><span id=wsstat class=ct></span></div>
+<p class=sub id=oppHint></p>
+<div class=scroll><table id=oppTable><thead><tr><th>Arb</th><th>Coin</th><th>Where (buy&rarr;sell)</th><th class=n>Net</th><th class=n>Gross</th><th>Action &middot; prices</th><th class=n>Max profit</th><th class=n>Capital req.</th></tr></thead><tbody id=oppRows></tbody></table></div>
+<h2>All exchanges &middot; all coins &middot; live prices (&#8377;)</h2>
+<div class=bar><label style=display:none>Market <select id=market></select></label><label>Your P2P cap (INR) <input type=number min=0 step=any id=p2pLimit placeholder="Offer limit"></label><span id=wsstat class=ct></span></div>
 <p class=sub id=adStatus aria-live=polite></p>
 <details><summary>P2P offers and pre-funded balances</summary>
 <h3>USDT / INR offer</h3><p class=sub>Binance advertiser offers load by default. To override one side, enter a currently available all-in offer from the selected venue. Use Sell USDT to cash out and Buy USDT to fund. Offers expire after 60 seconds. Enter a new observation for each side.</p>
@@ -20,10 +23,7 @@ input,button,select{font:inherit}button{padding:6px 10px;border-radius:6px;borde
 <h3>Available inventory</h3><form id=accountForm class=bar><label>Venue <select id=balanceVenue></select></label><label>Asset <select id=balanceAsset></select></label><label>Available units <input type=number id=funds min=0 step=any></label><label>Venue taker fee % <input type=number id=taker min=0 max=10 step=any placeholder="Use model"></label><label><input type=checkbox id=extraTds>Venue withholds 1% on my coin-to-USDT sell</label><button>Save venue settings</button></form><p class=sub id=accountSummary>No balances entered</p><label><input type=checkbox id=ready>I verified my fees, order minimums, increments and simultaneous order access for the markets I use.</label></details>
 <p class=sub>Outlined cells identify a positive gross gap. Solid green requires positive net, fresh sized books, sufficient 24h volume and pre-funded inputs. Prices can move before fills. Restoring balances for another cycle can incur additional transfer costs.</p>
 <div class=scroll><table id=wstbl><thead id=wshead></thead><tbody id=wsrows></tbody></table></div>
-<h3>Best route per coin</h3><p class=sub id=routeHint></p>
-<div class=scroll><table id=routes><thead><tr><th>Coin</th><th>Route / buy ask &rarr; sell bid</th><th>Gross</th><th>Net cash</th><th>Min 24h USD</th><th>Max profit</th><th>Execution</th></tr></thead><tbody id=wsgaps></tbody></table></div>
-<h3>Three-leg loops</h3><div class=bar><label>Form <select id=cycleType><option>Triangular</option><option>Cross-quote</option></select></label><label><input type=checkbox id=allCycles>Show all loops</label><span class=ct id=cycleCount></span></div>
-<div class=scroll><table id=cycles><thead><tr><th>Venue</th><th>Conversions</th><th>Gross</th><th>Net cash</th><th>Min 24h USD</th><th>Max profit</th><th>Execution</th></tr></thead><tbody id=cycleRows></tbody></table></div>
+<!-- opportunities are shown in the unified table at the top of the page -->
 <p class=sub>Net cash includes modeled taker fees, 0.5% slippage per spot leg and each applicable modeled 1% withholding. P2P uses the all-in offer price. Withholding reduces available cash and may be creditable. Size is capped by displayed depth, confirmed inventory, 24h turnover and P2P limits. Profit is expressed in the starting asset.</p>
 <details><summary>Strategies with directional or execution risk</summary><p>Funding and basis carry depend on funding, margin and convergence. Statistical arbitrage depends on a forecast. Latency arbitrage depends on beating other orders to a quote.</p></details>
 <details id=venueDirectory><summary>Exchange directory</summary><div id=venues></div></details>
