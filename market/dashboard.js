@@ -25,6 +25,19 @@ function maxProfit(r){
   if(r.indicativeProfit!=null) return '~'+inr(r.indicativeProfit)+'<span class=q> indicative · cap '+format.format(r.capSize)+' '+r.start+'</span>';
   return '—';
 }
+function renderBest(r){
+  const box=el('bestArb'); if(!box) return;
+  if(!r){ box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now</span><span class=dim>No positive gap right now.</span>'; return; }
+  const b=r.steps.find(x=>x.side==='buy'), s=r.steps.find(x=>x.side==='sell'), ad=r.steps.find(x=>x.ad);
+  const m=(v,q)=>{const k=toINR(v,q);return k!=null?'₹'+format.format(k):format.format(v)+' '+q;};
+  const p=r.profit!=null?r.profit:r.indicativeProfit;
+  const pStr=p==null?'—':(r.profit!=null?'':'~')+(toINR(p,r.start)!=null?'₹'+format.format(toINR(p,r.start)):format.format(p)+' '+r.start);
+  const size=r.size!=null?format.format(r.size)+' '+r.start:(r.capSize!=null?'up to '+format.format(r.capSize)+' '+r.start:'—');
+  box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now</span>'+
+    '<b>'+esc(r.coin)+'</b> &middot; ['+esc(r.kind)+'] &middot; Net <b>'+percent(r.net)+'</b><br>'+
+    'BUY '+esc(b.venue)+' @ '+m(b.p.ask,b.p.quote)+' &rarr; SELL '+esc(s.venue)+' @ '+m(s.p.bid,s.p.quote)+(ad?' &middot; P2P '+format.format(ad.ad.rate)+' ₹/USDT':'')+'<br>'+
+    'Max profit <b>'+pStr+'</b> &middot; position '+size+' &middot; <span class=dim>'+(r.actionable?'tradable now':esc(r.reasons.join(' · ')||'indicative'))+'</span>';
+}
 function metrics(r){
   let status=r.reasons.join(' · ') || (r.actionable?'Tradable on entered terms':'Net cash ≤ 0');
   if(r.tds) status+=' · '+r.tds+' withholding'+(r.tds>1?'s':'');
@@ -55,7 +68,7 @@ function render(){
   showAds();
   el('routeHint').textContent=(combined?'All streaming venues combined: best cross-exchange route per coin (same-quote and INR↔USDT via P2P), with three-leg loops below. ':mixed?'Both directions use the recorded P2P offer for the USDT venue. An unset or expired rate prevents valuation. ':'Spot gaps compare matching quote currencies. A dash indicates missing inputs. ')+'Matrix cells shown in ₹ (INR equivalent); native quote in tooltip.';
   el('wshead').innerHTML='<tr><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+(mixed?' · '+(DIRECT.has(v)?'INR':'USDT'):'')+'</th>').join('')+'</tr>';
-  const matrix=[],routeRows=[];
+  const matrix=[],routeRows=[]; let bestNow=null;
   for(const coin of COINS){
     const list=selected.filter(p=>p.coin===coin);
     const route=type==='Perpetual'?null:(combined?bestCombined(coin,list,now):bestSpatial(coin,list,mixed,settings,now));
@@ -74,6 +87,7 @@ function render(){
       return '<td class="n'+style+'" title="'+esc(p.quote+' '+format.format(px))+'">'+shown+'<span class=q>'+sub+'</span></td>';
     });
     matrix.push('<tr><td>'+coin+'</td>'+cells.join('')+'</tr>');
+    if(route && route.gross>0 && (!bestNow||better(route,bestNow))) bestNow=route;
     if(route){
       let path='['+esc(route.kind)+'] '+esc(buy.venue)+' '+format.format(buy.p.ask)+' '+buy.p.quote+' → '+esc(sell.venue)+' '+format.format(sell.p.bid)+' '+sell.p.quote;
       const ad=route.steps.find(s=>s.ad);
@@ -81,6 +95,7 @@ function render(){
       routeRows.push('<tr><td>'+coin+'</td><td>'+path+'</td>'+metrics(route)+'</tr>');
     }
   }
+  renderBest(bestNow);
   el('wsrows').innerHTML=matrix.join('');
   el('wsgaps').innerHTML=routeRows.join('')||'<tr><td colspan=7>'+(mixed?'Awaiting a fresh P2P rate and matching spot books.':type==='Spot'?'Awaiting two comparable books.':'Perpetuals are excluded from pure spot arbitrage.')+'</td></tr>';
   const family=el('cycleType').value;

@@ -7,9 +7,11 @@ th.n,td.n{text-align:right;font-family:var(--m)}tbody tr:hover{background:#151c2
 h2{margin:24px 0 8px;font-size:19px}h3{font-size:15px}select{background:var(--p2);border:1px solid var(--ln);color:var(--ink);border-radius:6px;padding:7px}details{margin:18px 0;background:var(--p2);padding:12px;border-radius:8px}summary{cursor:pointer;font-weight:600}#venues{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}#venues small{display:block;color:var(--dim)}#venues a{color:var(--ink)}#wstbl th:first-child,#wstbl td:first-child{position:sticky;left:0;background:var(--p2);z-index:1}#wstbl td{font-variant-numeric:tabular-nums}#wstbl .q{display:block}h2,h3{letter-spacing:-.02em}
 #wstbl td.edge{outline:2px solid #94d9a7;outline-offset:-2px}#wstbl td.fill{background:#177448;color:white}#wstbl td.fill .q{color:white}
 input,button,select{font:inherit}button{padding:6px 10px;border-radius:6px;border:1px solid var(--ln);background:var(--p);color:var(--ink);cursor:pointer}.bar input[type=number]{width:108px}.scroll{overflow:auto}.guard{color:var(--warn)}#routes td:last-child,#cycles td:last-child{white-space:normal;min-width:180px}#cycles td,#routes td{vertical-align:top}
+.best{margin:14px 0;padding:14px 16px;border:2px solid var(--acc);border-radius:10px;background:#0f2a1e;line-height:1.6}.best .lbl{color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:11px;display:block;margin-bottom:6px}.best b{color:#aff4ce}.best .dim{color:var(--dim);font-size:12px}
 </style></head><body><div class=wrap>
 <header><div class=logo>A</div><div><h1>Arb Screener</h1><div class=sub>Cross-exchange crypto markets</div></div></header>
 <h2>Spot arbitrage matrix</h2>
+<div id=bestArb class=best></div>
 <div class=bar><label>Market <select id=market></select></label><label>Your P2P cap (INR) <input type=number min=0 step=any id=p2pLimit placeholder="Offer limit"></label><span id=wsstat class=ct></span></div>
 <p class=sub id=adStatus aria-live=polite></p>
 <details><summary>P2P offers and pre-funded balances</summary>
