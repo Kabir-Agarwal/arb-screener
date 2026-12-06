@@ -14,6 +14,7 @@ for(const venue of VENUES){
 }
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const format=new Intl.NumberFormat(undefined,{maximumSignificantDigits:8});
+const toINR=(px,quote)=>{const u=usdValue(quote),inr=usdValue('INR');return u>0&&inr>0?px*u/inr:null;};
 
 const percent=n=>Number.isFinite(n)?n.toFixed(3)+'%':'—';
 function maxProfit(r){
@@ -43,7 +44,7 @@ function render(){
     directoryStatus.get(v.name).textContent=connections.has(v.name)?v.status+' · '+(count?count+'/'+COINS.length+' coins live':connections.get(v.name)):v.status;
   }
   showAds();
-  el('routeHint').textContent=mixed?'Both directions use the recorded P2P offer for the USDT venue. An unset or expired rate prevents valuation.':'Spot gaps compare matching quote currencies. A dash indicates missing inputs.';
+  el('routeHint').textContent=(mixed?'Both directions use the recorded P2P offer for the USDT venue. An unset or expired rate prevents valuation.':'Spot gaps compare matching quote currencies. A dash indicates missing inputs.')+' Matrix cells shown in ₹ (INR equivalent); native quote in tooltip.';
   el('wshead').innerHTML='<tr><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+(mixed?' · '+(DIRECT.has(v)?'INR':'USDT'):'')+'</th>').join('')+'</tr>';
   const matrix=[],routeRows=[];
   for(const coin of COINS){
@@ -57,7 +58,11 @@ function render(){
       const px=role==='buy'?p.ask:role==='sell'?p.bid:p.price;
       const badge=role==='buy'?'buy ask':role==='sell'?'sell bid':p.label;
       const style=role?(route.actionable?' fill':' edge'):'';
-      return '<td class="n'+style+'">'+format.format(px)+'<span class=q>'+badge+' · '+Math.max(0,Math.floor((now-p.time)/1000))+'s</span></td>';
+      const inr=toINR(px,p.quote);
+      const shown=inr!=null?'₹'+format.format(inr):format.format(px);
+      const age=Math.max(0,Math.floor((now-p.time)/1000));
+      const sub=(inr!=null?esc(p.quote+' '+format.format(px))+' · ':'')+badge+' · '+age+'s';
+      return '<td class="n'+style+'" title="'+esc(p.quote+' '+format.format(px))+'">'+shown+'<span class=q>'+sub+'</span></td>';
     });
     matrix.push('<tr><td>'+coin+'</td>'+cells.join('')+'</tr>');
     if(route){
