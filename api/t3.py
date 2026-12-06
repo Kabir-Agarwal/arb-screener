@@ -25,8 +25,8 @@ setInterval(function(){var el=document.getElementById('live');if(el)el.textConte
 </script>
 <script>
 (function(){
-var COINS=["BTC","ETH","SOL","XRP","DOGE","BNB","ADA","LINK","AVAX","LTC","TRX","DOT","MATIC","SHIB"];
-var EXCH=["Binance","OKX","Gate.io"];
+var COINS=["BTC","ETH","SOL","XRP","DOGE","BNB","ADA","LINK","AVAX","LTC","TRX","DOT","POL","SHIB"];
+var EXCH=["Binance","OKX"];
 var px={};COINS.forEach(function(c){px[c]={}});
 var status={};
 function setStat(){var el=document.getElementById('wsstat');if(!el)return;el.innerHTML=EXCH.map(function(e){var s=status[e]||'…';var col=s==='on'?'var(--acc)':(s==='err'||s==='off')?'var(--red)':'var(--dim)';return '<span style="color:'+col+'">'+e+' '+s+'</span>'}).join(' &nbsp; ')}
@@ -42,7 +42,6 @@ return '<tr><td>'+c+'</td>'+cells+'<td class="n g">'+gap+'</td><td class=n style
 function up(c,e,p){if(px[c]&&p>0)px[c][e]={p:+p}}
 try{var bs=COINS.map(function(c){return c.toLowerCase()+'usdt@ticker'}).join('/');var wb=new WebSocket('wss://stream.binance.com:9443/stream?streams='+bs);wb.onopen=function(){status.Binance='on';setStat()};wb.onclose=function(){status.Binance='off';setStat()};wb.onerror=function(){status.Binance='err';setStat()};wb.onmessage=function(m){try{var j=JSON.parse(m.data).data;if(j){up((j.s||'').replace('USDT',''),'Binance',j.c)}}catch(e){}}}catch(e){status.Binance='err'}
 try{var wo=new WebSocket('wss://ws.okx.com:8443/ws/v5/public');wo.onopen=function(){status.OKX='on';setStat();wo.send(JSON.stringify({op:'subscribe',args:COINS.map(function(c){return {channel:'tickers',instId:c+'-USDT'}})}));setInterval(function(){try{wo.send('ping')}catch(e){}},25000)};wo.onclose=function(){status.OKX='off';setStat()};wo.onerror=function(){status.OKX='err';setStat()};wo.onmessage=function(m){try{if(m.data==='pong')return;var j=JSON.parse(m.data);if(j.data)j.data.forEach(function(d){up((d.instId||'').replace('-USDT',''),'OKX',d.last)})}catch(e){}}}catch(e){status.OKX='err'}
-try{var wg=new WebSocket('wss://api.gateio.ws/ws/v4/');wg.onopen=function(){status['Gate.io']='on';setStat();wg.send(JSON.stringify({time:Math.floor(Date.now()/1000),channel:'spot.tickers',event:'subscribe',payload:COINS.map(function(c){return c+'_USDT'})}))};wg.onclose=function(){status['Gate.io']='off';setStat()};wg.onerror=function(){status['Gate.io']='err';setStat()};wg.onmessage=function(m){try{var j=JSON.parse(m.data);if(j.event==='update'&&j.result){var d=j.result;up((d.currency_pair||'').replace('_USDT',''),'Gate.io',d.last)}}catch(e){}}}catch(e){status['Gate.io']='err'}
 setStat();render();setInterval(render,1000);
 })();
 </script></body></html>"""
