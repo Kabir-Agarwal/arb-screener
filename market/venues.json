@@ -1,0 +1,451 @@
+[
+  {
+    "name": "Blockoville",
+    "entities": [
+      "Blockoville OU"
+    ],
+    "status": "Market socket handshake failed",
+    "source": "https://blockoville.com/home"
+  },
+  {
+    "name": "Bybit",
+    "entities": [
+      "Bybit Fintech Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook"
+  },
+  {
+    "name": "Rario",
+    "entities": [
+      "Digital Collectibles Pte Ltd",
+      "Rario Digital Pvt Ltd"
+    ],
+    "status": "Cricket collectibles / public market stream unverified",
+    "source": "https://rario.gitbook.io/rario-whitepaper/rario-nfts/what-are-rario-nfts"
+  },
+  {
+    "name": "FanCraze",
+    "entities": [
+      "FanCraze Technologies Inc"
+    ],
+    "status": "Sports collectibles / public market stream unverified",
+    "source": "https://support.fancraze.com/support/solutions/articles/84000398268-fancraze-overview"
+  },
+  {
+    "name": "Binance",
+    "entities": [
+      "Nest Services Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md"
+  },
+  {
+    "name": "KuCoin",
+    "entities": [
+      "Peken Global Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://www.kucoin.com/docs-new/"
+  },
+  {
+    "name": "eXchange1",
+    "entities": [
+      "UAB Web 3 Utility Platform"
+    ],
+    "status": "Spot",
+    "source": "https://exchange1.gitbook.io/exchange1-api/table-of-contents/websocket-spot"
+  },
+  {
+    "name": "Coinbase",
+    "entities": [
+      "Coinbase India Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://docs.cdp.coinbase.com/exchange/websocket-feed/channels"
+  },
+  {
+    "name": "Eclipton",
+    "entities": [
+      "Eclipton Technologies Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": "https://www.eclipton.com/"
+  },
+  {
+    "name": "eXchange1.India",
+    "entities": [
+      "UAB Web 3 Utility IT Services India Pvt Ltd"
+    ],
+    "status": "No attributable India spot quotes verified",
+    "source": "https://info.exchange1.com/en-in/fee-structure.html"
+  },
+  {
+    "name": "Onmeta",
+    "entities": [
+      "ABHIBHA Technologies Pvt Ltd"
+    ],
+    "status": "Fiat ramp / public market stream unverified",
+    "source": "https://docs.onmeta.in/docs/guides/onramp-integration-flow/"
+  },
+  {
+    "name": "Alpyne",
+    "entities": [
+      "ALSD Technologies Pvt Ltd"
+    ],
+    "status": "Fiat ramp / public market stream unverified",
+    "source": "https://www.alpyne.tech/"
+  },
+  {
+    "name": "SunCrypto",
+    "entities": [
+      "Angelic Infotech Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": "https://help.suncrypto.in/support/solutions/articles/82000927569-we-have-closed-pro-suncrypto-in-here-s-what-it-means-for-you"
+  },
+  {
+    "name": "ANQ Finance",
+    "entities": [
+      "ANQ Digital Finserv Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "ARDOUR Labs",
+    "entities": [
+      "Ardour Labs Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "ArthBit",
+    "entities": [
+      "Arthbit Pvt Ltd"
+    ],
+    "status": "Site socket requires channel authorization",
+    "source": "https://www.arthbit.com/api"
+  },
+  {
+    "name": "ZebPay",
+    "entities": [
+      "Awlencan Innovations India Ltd"
+    ],
+    "status": "Spot REST API verified",
+    "source": "https://github.com/zebpay/zebpay-api-references"
+  },
+  {
+    "name": "Bitbns",
+    "entities": [
+      "Bitbns Internet Pvt Ltd"
+    ],
+    "status": "Market socket rejected the connection",
+    "source": "https://github.com/bitbns-official/python-bitbns-api"
+  },
+  {
+    "name": "CoinSwitch",
+    "entities": [
+      "Bitcipher Labs LLP"
+    ],
+    "status": "Shared feed via CoinSwitchX",
+    "source": "https://api-trading.coinswitch.co/spot/websockets/connection"
+  },
+  {
+    "name": "Onramp",
+    "entities": [
+      "Buyhatke Internet Pvt Ltd"
+    ],
+    "status": "Fiat ramp / public market stream unverified",
+    "source": "https://onramp.money/"
+  },
+  {
+    "name": "Carret",
+    "entities": [
+      "Carretx Technologies Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": "https://www.carret.in/faq"
+  },
+  {
+    "name": "Delta Exchange",
+    "entities": [
+      "Excelium Technologies Pvt Ltd"
+    ],
+    "status": "Perpetual",
+    "source": "https://docs.delta.exchange/"
+  },
+  {
+    "name": "Stable Pay",
+    "entities": [
+      "Fincrypt LLP"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "Liminal",
+    "entities": [
+      "First Answer India Technologies Pvt Ltd"
+    ],
+    "status": "Custody / public market stream unverified",
+    "source": "https://www.liminalcustody.com/swap-terms-of-service/"
+  },
+  {
+    "name": "Flitpay",
+    "entities": [
+      "Flitpay Pvt Ltd"
+    ],
+    "status": "Site socket requires channel authorization",
+    "source": "https://www.flitpay.com/spot/BTC-INR"
+  },
+  {
+    "name": "Giottus",
+    "entities": [
+      "Giottus Technologies Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://www.giottus.com/tradeview"
+  },
+  {
+    "name": "BuyUcoin",
+    "entities": [
+      "IBLOCK Technologies Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://apidocs.buyucoin.com/"
+  },
+  {
+    "name": "Inocyx",
+    "entities": [
+      "Inocyx Technologies Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://inocyx.com/spot/pair/btc-inr"
+  },
+  {
+    "name": "KoinBX",
+    "entities": [
+      "Kooz Advisors and Technologies Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://koinbx.com/trade/BTC-INR"
+  },
+  {
+    "name": "Pi42",
+    "entities": [
+      "Lightningnodes Technologies Pvt Ltd"
+    ],
+    "status": "Perpetual",
+    "source": "https://docs.pi42.com/"
+  },
+  {
+    "name": "Bitbse",
+    "entities": [
+      "Longreen India Pvt Ltd"
+    ],
+    "status": "Site socket requires channel authorization",
+    "source": "https://bitbse.com/trade"
+  },
+  {
+    "name": "Fanztar",
+    "entities": [
+      "Metatoken Technologies Pvt Ltd"
+    ],
+    "status": "Creator collectibles / public market stream unverified",
+    "source": "https://play.google.com/store/apps/details?id=com.fanztar.creator.prod.app"
+  },
+  {
+    "name": "Mindless Pandora",
+    "entities": [
+      "Mindless Pandora Tech Solutions Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "CoinDCX",
+    "entities": [
+      "Neblio Technologies Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://docs.coindcx.com/"
+  },
+  {
+    "name": "CoinSwitchX",
+    "entities": [
+      "Nextgendev Solutions Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://api-trading.coinswitch.co/spot/websockets/order-book"
+  },
+  {
+    "name": "Getbit",
+    "entities": [
+      "REMIZO Technologies India Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": "https://play.google.com/store/apps/details?id=com.getbitmoney.getbit"
+  },
+  {
+    "name": "Mudrex",
+    "entities": [
+      "RPFAS Technologies Pvt Ltd"
+    ],
+    "status": "Perpetual",
+    "source": "https://docs.trade.mudrex.com/docs/websocket-streams"
+  },
+  {
+    "name": "BIT24HR",
+    "entities": [
+      "SUBHX Infotech (OPC) Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "Pyor",
+    "entities": [
+      "UCY Technology Pvt Ltd"
+    ],
+    "status": "Market research / public market stream unverified",
+    "source": "https://bwaind.in/compendium/pyor/"
+  },
+  {
+    "name": "Unocoin",
+    "entities": [
+      "Unocoin Technologies Pvt Ltd"
+    ],
+    "status": "Spot REST API verified",
+    "source": "https://www.unocoin.com/in/support/api-documentation/"
+  },
+  {
+    "name": "WazirX",
+    "entities": [
+      "Zanmai Labs Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://docs.wazirx.com/"
+  },
+  {
+    "name": "Ante Multimedia",
+    "entities": [
+      "Ante Multimedia Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "Square",
+    "entities": [
+      "Damsol Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "Bytex",
+    "entities": [
+      "FIN GENIE Tech Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "Density Exchange",
+    "entities": [
+      "Pagarpay India Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": "https://density.exchange/"
+  },
+  {
+    "name": "Rovi91",
+    "entities": [
+      "Rovi91 Innovations Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "Cryptosmartlife",
+    "entities": [
+      "Smartliving Digital Technologies Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": ""
+  },
+  {
+    "name": "Transak",
+    "entities": [
+      "Transak Technology India Pvt Ltd"
+    ],
+    "status": "Fiat ramp and order-status stream / public market stream unverified",
+    "source": "https://docs.transak.com/features/websockets"
+  },
+  {
+    "name": "Valr",
+    "entities": [
+      "Veeratva Technologies Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://docs.valr.com/"
+  },
+  {
+    "name": "Coindhan",
+    "entities": [
+      "WOLLFISH Labs Pvt Ltd"
+    ],
+    "status": "Public price feed unverified",
+    "source": "https://www.coindhan.com/"
+  },
+  {
+    "name": "BitDelta",
+    "entities": [
+      "Durva Fintech Pvt Ltd"
+    ],
+    "status": "Spot",
+    "source": "https://bitdelta.in/en/markets/spot/all"
+  },
+  {
+    "name": "PLATINX",
+    "entities": [
+      "Eopsin Tech Pvt Ltd"
+    ],
+    "status": "Shared feed via Pi42",
+    "source": "https://trade.platinx.exchange"
+  },
+  {
+    "name": "Parracrypto",
+    "entities": [
+      "PARAACRYPTO Technology Pvt Ltd"
+    ],
+    "status": "Virtual trading / public market stream unverified",
+    "source": "https://paraacrypto.com/"
+  },
+  {
+    "name": "OKX",
+    "entities": [],
+    "status": "Spot",
+    "source": ""
+  },
+  {
+    "name": "Gate.io",
+    "entities": [],
+    "status": "Spot",
+    "source": ""
+  },
+  {
+    "name": "Crypto.com",
+    "entities": [],
+    "status": "Spot",
+    "source": ""
+  },
+  {
+    "name": "MEXC",
+    "entities": [],
+    "status": "REST scanner",
+    "source": ""
+  }
+]

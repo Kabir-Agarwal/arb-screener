@@ -1,4 +1,18 @@
 {
-  "functions": { "api/index.py": { "maxDuration": 60, "includeFiles": "api/**" } },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.py" }]
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "includeFiles": "market/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/coindcx",
+      "destination": "/api/coindcx.mjs"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.py"
+    }
+  ]
 }

@@ -1,5 +1,5 @@
 P=r"""function mo(n){return"$"+Number(n).toLocaleString()}
-function stats(){var np=D.filter(function(d){return d.net>0}).length;document.getElementById('st').innerHTML=[["Opportunities",M.opps.toLocaleString()],["Net-positive",np.toLocaleString()],["Venues",M.venues_live+" / "+M.venues_total],["Coins",M.coins.toLocaleString()],["Scan",M.seconds+"s"]].map(function(x){return '<div class=c><div class=k>'+x[0]+'</div><div class=v>'+x[1]+'</div></div>'}).join('')}
+function stats(){var np=D.filter(function(d){return d.net>0}).length;document.getElementById('st').innerHTML=[["Opportunities",M.opps.toLocaleString()],["Net-positive",np.toLocaleString()],["Venues",M.venues_live+" / "+M.venues_total],["Coins",M.coins.toLocaleString()],["Scan",last?M.seconds+"s":"..."]].map(function(x){return '<div class=c><div class=k>'+x[0]+'</div><div class=v>'+x[1]+'</div></div>'}).join('')}
 var sk="net",sd=-1;
 var collapsed={strong:false,mod:false,thin:true,neg:true};
 var TIERS=[{k:"strong",lab:"Strong",rng:"net &gt; 2%",col:"var(--acc)",f:function(d){return d.net>2}},{k:"mod",lab:"Moderate",rng:"net 0.5-2%",col:"#2bb3d4",f:function(d){return d.net>0.5&&d.net<=2}},{k:"thin",lab:"Thin",rng:"net 0-0.5%",col:"var(--warn)",f:function(d){return d.net>0&&d.net<=0.5}},{k:"neg",lab:"Negative after fees",rng:"net &le; 0%",col:"var(--red)",f:function(d){return d.net<=0}}];
@@ -16,32 +16,12 @@ function rnd(){
 Array.prototype.forEach.call(document.querySelectorAll('thead th'),function(th){th.onclick=function(){var k=th.getAttribute('data-k');if(!k)return;if(sk===k)sd=-sd;else{sk=k;sd=(k==="coin"||k==="buy"||k==="sell")?1:-1}rnd()}});
 document.getElementById('rows').addEventListener('click',function(e){var t=e.target;while(t&&t.nodeName!=="TR")t=t.parentNode;if(t&&(""+t.className).indexOf("trh")>=0){var k=t.getAttribute('data-k');collapsed[k]=!collapsed[k];rnd()}});
 document.getElementById('q').oninput=rnd;document.getElementById('mg').oninput=rnd;
-document.getElementById('foot').innerHTML="Net = gross minus both legs' taker fee. Assumed taker fees: KuCoin 0.10%, OKX 0.10%, Gate.io 0.10%, MEXC 0.05%, Crypto.com 0.075%, CoinDCX 0.50%, WazirX 0.20% (varies by tier); INR pairs also include 1% TDS on the sell leg. Net still excludes withdrawal/network fees and transfer time. Coins matched by ticker + 15% price-sanity band. Scanned "+M.generated+". <b>Not financial advice.</b>";
+document.getElementById('foot').innerHTML="Net = gross minus both legs' taker fee. Assumed taker fees: KuCoin 0.10%, OKX 0.10%, Gate.io 0.10%, MEXC 0.05%, Crypto.com 0.075%, CoinDCX 0.50%, WazirX 0.20% (varies by tier); INR pairs also include 1% TDS on the sell leg. Net still excludes withdrawal/network fees and transfer time. Coins matched by ticker + 15% price-sanity band. <b>Not financial advice.</b>";
 stats();rnd();
-var last=Date.now();
-function poll(){fetch('?json=1&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.data){D=j.data;M=j.meta;last=Date.now();stats();rnd()}}).catch(function(){})}
-setInterval(poll,5000);
-setInterval(function(){var el=document.getElementById('live');if(el)el.textContent='updated '+Math.round((Date.now()-last)/1000)+'s ago'},1000);
+var last=0, scanning=false;
+function poll(){if(scanning)return;scanning=true;fetch('?json=1&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.data){D=j.data;M=j.meta;last=Date.now();stats();rnd()}}).catch(function(){}).finally(function(){scanning=false})}
+poll();setInterval(poll,5000);
+setInterval(function(){var el=document.getElementById('live');if(el)el.textContent=last?'REST scan updated '+Math.round((Date.now()-last)/1000)+'s ago':'Waiting for REST scan'},1000);
 </script>
-<script>
-(function(){
-var COINS=["BTC","ETH","SOL","XRP","DOGE","BNB","ADA","LINK","AVAX","LTC","TRX","DOT","POL","SHIB"];
-var EXCH=["Binance","OKX"];
-var px={};COINS.forEach(function(c){px[c]={}});
-var status={};
-function setStat(){var el=document.getElementById('wsstat');if(!el)return;el.innerHTML=EXCH.map(function(e){var s=status[e]||'…';var col=s==='on'?'var(--acc)':(s==='err'||s==='off')?'var(--red)':'var(--dim)';return '<span style="color:'+col+'">'+e+' '+s+'</span>'}).join(' &nbsp; ')}
-function render(){
-var head=document.getElementById('wshead');if(head&&!head.children.length){head.innerHTML='<th>Coin</th>'+EXCH.map(function(e){return '<th class=n>'+e+'</th>'}).join('')+'<th class=n>Max gap%</th><th class=n>Net%</th>'}
-var body=document.getElementById('wsrows');if(!body)return;
-body.innerHTML=COINS.map(function(c){
-var cells=EXCH.map(function(e){var o=px[c][e];return '<td class=n>'+(o&&o.p>0?Number(o.p).toLocaleString(undefined,{maximumFractionDigits:6}):'-')+'</td>'}).join('');
-var ps=[];EXCH.forEach(function(e){if(px[c][e]&&px[c][e].p>0)ps.push(px[c][e].p)});
-var gap='-',net='-',ncol='var(--dim)';
-if(ps.length>=2){var lo=Math.min.apply(null,ps),hi=Math.max.apply(null,ps);gap=((hi-lo)/lo*100).toFixed(3);var nv=(hi*0.999/(lo*1.001)-1)*100;net=nv.toFixed(3);ncol=nv>0?'var(--acc)':'var(--red)'}
-return '<tr><td>'+c+'</td>'+cells+'<td class="n g">'+gap+'</td><td class=n style="color:'+ncol+'">'+net+'</td></tr>'}).join('')}
-function up(c,e,p){if(px[c]&&p>0)px[c][e]={p:+p}}
-try{var bs=COINS.map(function(c){return c.toLowerCase()+'usdt@ticker'}).join('/');var wb=new WebSocket('wss://stream.binance.com:9443/stream?streams='+bs);wb.onopen=function(){status.Binance='on';setStat()};wb.onclose=function(){status.Binance='off';setStat()};wb.onerror=function(){status.Binance='err';setStat()};wb.onmessage=function(m){try{var j=JSON.parse(m.data).data;if(j){up((j.s||'').replace('USDT',''),'Binance',j.c)}}catch(e){}}}catch(e){status.Binance='err'}
-try{var wo=new WebSocket('wss://ws.okx.com:8443/ws/v5/public');wo.onopen=function(){status.OKX='on';setStat();wo.send(JSON.stringify({op:'subscribe',args:COINS.map(function(c){return {channel:'tickers',instId:c+'-USDT'}})}));setInterval(function(){try{wo.send('ping')}catch(e){}},25000)};wo.onclose=function(){status.OKX='off';setStat()};wo.onerror=function(){status.OKX='err';setStat()};wo.onmessage=function(m){try{if(m.data==='pong')return;var j=JSON.parse(m.data);if(j.data)j.data.forEach(function(d){up((d.instId||'').replace('-USDT',''),'OKX',d.last)})}catch(e){}}}catch(e){status.OKX='err'}
-setStat();render();setInterval(render,1000);
-})();
-</script></body></html>"""
+__LIVE_SCRIPTS__
+</body></html>"""

@@ -1,30 +1,79 @@
-import os,sys
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from http.server import BaseHTTPRequestHandler
-import json,time
-from scan_mod import fetch,gaps,meta_of
+import json
+import subprocess
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scan_mod import SRCS, fetch, gaps, meta_of
 from t1 import P as P1
 from t2 import P as P2
 from t3 import P as P3
-T=P1+P2+P3
+
+MARKET = Path(__file__).resolve().parents[1] / "market"
+venues = (MARKET / "venues.json").read_text(encoding="utf-8")
+coins = (MARKET / "coins.json").read_text(encoding="utf-8")
+relay_url = "/api/coindcx"
+scripts = "\n".join((MARKET / name).read_text(encoding="utf-8")
+                    for name in ("streams.js", "dashboard.js"))
+template = (P1 + P2 + P3).replace("__LIVE_SCRIPTS__",
+    "<script>(()=>{\nconst VENUES=" + venues + ";\nconst COINS=" + coins + ";\nconst RELAY_URL=__RELAY_URL__;\n" + scripts + "\n})();</script>")
+
+
 def scan():
- t0=time.time();rows,act,tot=fetch();res=gaps(rows)
- return res,meta_of(res,act,tot,round(time.time()-t0,1))
+    start = time.monotonic()
+    rows, active, total = fetch()
+    result = gaps(rows)
+    return {"data": result, "meta": meta_of(result, active, total, round(time.monotonic()-start, 1))}
+
+
+def kucoin_url():
+    req = Request("https://api.kucoin.com/api/v1/bullet-public", data=b"", method="POST")
+    with urlopen(req, timeout=7) as response:
+        data = json.load(response)["data"]
+    server = next(s for s in data["instanceServers"] if s["protocol"] == "websocket" and s["encrypt"])
+    return {"url": server["endpoint"] + "?" + urlencode({"token": data["token"]})}
+
+
 class handler(BaseHTTPRequestHandler):
- def do_GET(self):
-  ct="text/html; charset=utf-8"
-  try:
-   res,meta=scan()
-   if "json" in (self.path or ""):
-    body=json.dumps({"data":res,"meta":meta},separators=(",",":"));ct="application/json"
-   else:
-    body=T.replace("__DATA__",json.dumps(res,separators=(",",":"))).replace("__META__",json.dumps(meta))
-  except Exception:
-   body="<!doctype html><meta charset=utf-8><body style='padding:40px;font:16px sans-serif;background:#0a0e14;color:#e6edf3'><h1>Arb Screener</h1><p>Scan temporarily unavailable. Refresh in a moment.</p></body>"
-  b=body.encode("utf-8")
-  self.send_response(200)
-  self.send_header("Content-Type",ct)
-  self.send_header("Cache-Control","public, s-maxage=3, stale-while-revalidate=20")
-  self.send_header("Content-Length",str(len(b)))
-  self.end_headers()
-  self.wfile.write(b)
+    def do_GET(self):
+        params = parse_qs(urlsplit(self.path).query)
+        status = 200
+        content_type = "application/json"
+        cache = "no-store"
+        try:
+            if "kucoin" in params:
+                body = json.dumps(kucoin_url())
+            elif "json" in params:
+                body = json.dumps(scan(), separators=(",", ":"))
+                cache = "public, s-maxage=3"
+            else:
+                meta = meta_of([], 0, len(SRCS), 0)
+                meta["err"] = ""
+                body = template.replace("__DATA__", "[]").replace("__META__", json.dumps(meta))
+                body = body.replace("__RELAY_URL__", json.dumps(relay_url))
+                content_type = "text/html; charset=utf-8"
+        except Exception:
+            status, body = 503, '{"error":"Market data temporarily unavailable"}'
+        payload = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", cache)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    with subprocess.Popen(["node", str(MARKET.parent / "api/coindcx.mjs"), "--local"],
+                          stdout=subprocess.PIPE, text=True) as relay:
+        try:
+            relay_port = int(relay.stdout.readline())
+            relay_url = f"http://127.0.0.1:{relay_port}/api/coindcx"
+            ThreadingHTTPServer(("127.0.0.1", port), handler).serve_forever()
+        finally:
+            relay.terminate()

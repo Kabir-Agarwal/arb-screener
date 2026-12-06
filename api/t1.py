@@ -1,6 +1,6 @@
 P=r"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Arb Screener - live crypto cross-exchange price gaps</title>
-<meta name=description content="Live screener of same-coin price gaps across major crypto exchanges - KuCoin, OKX, Gate.io, MEXC, Crypto.com. USD-stable pairs, liquid, price-sanity filtered. Gross gaps before fees and tax - a monitor, not a profit promise.">
+<meta name=description content="Live crypto market prices and cross-exchange spot gaps across INR, USDT and USD markets.">
 <style>
 :root{--bg:#0a0e14;--p:#121820;--p2:#0f141b;--ln:#1e2730;--ink:#e6edf3;--dim:#8b9aa8;--acc:#36d399;--warn:#f5a524;--red:#f87171;--m:ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,Segoe UI,Roboto,sans-serif}
