@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from market_stats import snapshot, p2p_offers
 from scan_mod import SRCS, fetch, gaps, meta_of
 from t1 import P as P1
 from t2 import P as P2
@@ -18,7 +19,7 @@ venues = (MARKET / "venues.json").read_text(encoding="utf-8")
 coins = (MARKET / "coins.json").read_text(encoding="utf-8")
 relay_url = "/api/coindcx"
 scripts = "\n".join((MARKET / name).read_text(encoding="utf-8")
-                    for name in ("streams.js", "dashboard.js"))
+                    for name in ("streams.js", "arbitrage.js", "controls.js", "dashboard.js"))
 template = (P1 + P2 + P3).replace("__LIVE_SCRIPTS__",
     "<script>(()=>{\nconst VENUES=" + venues + ";\nconst COINS=" + coins + ";\nconst RELAY_URL=__RELAY_URL__;\n" + scripts + "\n})();</script>")
 
@@ -47,6 +48,12 @@ class handler(BaseHTTPRequestHandler):
         try:
             if "kucoin" in params:
                 body = json.dumps(kucoin_url())
+            elif "p2p" in params:
+                body = json.dumps(p2p_offers(), allow_nan=False)
+                cache = "public, s-maxage=10"
+            elif "marketStats" in params:
+                body = json.dumps(snapshot(json.loads(coins)), allow_nan=False)
+                cache = "public, s-maxage=15"
             elif "json" in params:
                 body = json.dumps(scan(), separators=(",", ":"))
                 cache = "public, s-maxage=3"

@@ -4,9 +4,11 @@ The live dashboard tracks the 14 tickers in `market/coins.json`. The exchange di
 
 Choose a spot or perpetual market and quote currency. Each cell identifies the type of price and its age. The directory shows how many of the 14 coins have a fresh quote from each independent feed. CoinSwitch routes through CoinSwitchX, and PLATINX uses Pi42 data. Missing or expired quotes leave the cell empty. Some directory entries offer collectibles, custody, ramps, or APIs without verified public exchange price streams.
 
-Live spot gaps use a buy ask and a sell bid from different venues, with matching currencies, quotes within five seconds of each other, and a 15% price sanity check. A quote expires after 30 seconds. Net is a trading-fee estimate and is blank when the route includes an unknown fee. Network fees, taxes, transfer delays, balances and market depth at trade size are outside the calculation. Ticker-only and perpetual feeds do not enter spot gaps.
+The spot matrix compares same-quote books or INR and USDT books using both sides of Binance P2P. The received side, quote age, payment methods and advert limits are visible above the matrix. A manually observed offer overrides its side for 60 seconds. An automatic advertisement is indicative until the user confirms available settlement on a fresh offer. Rates used for converting volume to USD never enter routed returns.
 
-The original market-wide REST scanner continues to discover other coins and applies its own liquidity, fee and INR withholding assumptions. Its refresh time and venue count are separate from WebSocket coverage.
+The live engine enumerates both directions of three-asset cycles on each venue. Two-stablecoin loops appear under Cross-quote. Spot conversions include taker fees, 0.5% slippage per spot leg and applicable modeled withholding. Inventory and venue settings apply to this tab. Trade sizing uses the smaller 24h turnover, displayed quantities, all input balances, and applicable advertiser and personal INR limits. When a prerequisite is missing, the route includes the reason. Last-trade REST snapshots and perpetual prices cannot produce an execution highlight.
+
+Run the calculation regressions with `node --test tests/arbitrage.test.cjs`.
 
 ## Run locally
 

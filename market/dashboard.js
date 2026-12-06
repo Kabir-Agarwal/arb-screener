@@ -1,4 +1,4 @@
-const markets = [['Spot','USDT'],['Spot','INR'],['Spot','USD'],['Perpetual','INR'],['Perpetual','USD'],['Perpetual','USDT']];
+const markets = [['Routed','INR'],['Spot','USDT'],['Spot','USDC'],['Spot','INR'],['Spot','USD'],['Perpetual','INR'],['Perpetual','USD'],['Perpetual','USDT']];
 const menu=document.getElementById('market');
 for(const [type,quote] of markets) menu.add(new Option(type+' · '+quote,type+'|'+quote));
 const sockets=new Set(), timers=new Set();
@@ -78,59 +78,74 @@ for(const venue of VENUES){
 }
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const format=new Intl.NumberFormat(undefined,{maximumSignificantDigits:8});
-const FEES={'Binance':.001,'OKX':.001,'KuCoin':.001,'Gate.io':.001,'Crypto.com':.00075,'WazirX':.002};
-function fee(name,quote){return name==='CoinDCX'?(quote==='INR'?.005:.0017)*1.18:FEES[name];}
-function bestRoute(list){
-  let best=null;
-  for(const buy of list) for(const sell of list){
-    if(buy.name===sell.name || !buy.ask || !sell.bid || Math.abs(buy.time-sell.time)>5000) continue;
-    // CoinDCX B-prefixed USDT books use Binance liquidity.
-    if(buy.quote==='USDT' && [buy.name,sell.name].includes('CoinDCX') && [buy.name,sell.name].includes('Binance')) continue;
-    const ratio=sell.bid/buy.ask;
-    if(ratio<.85 || ratio>1.15 || (best && ratio<=best.ratio)) continue;
-    best={buy,sell,ratio};
-  }
-  return best;
+
+const percent=n=>Number.isFinite(n)?n.toFixed(3)+'%':'—';
+function maxProfit(r){
+  if(r.profit==null) return '—';
+  return format.format(r.profit)+' '+r.start+'<span class=q> on '+format.format(r.size)+' '+r.start+'</span>';
+}
+function metrics(r){
+  let status=r.reasons.join(' · ') || (r.actionable?'Tradable on entered terms':'Net cash ≤ 0');
+  if(r.tds) status+=' · '+r.tds+' withholding'+(r.tds>1?'s':'');
+  return '<td>'+percent(r.gross)+'</td><td>'+percent(r.net)+'</td><td>'+
+    (r.minVol==null?'—':fmtUSD.format(r.minVol))+'</td><td>'+maxProfit(r)+'</td><td>'+esc(status)+'</td>';
 }
 function render(){
   const now=Date.now();
   for(const [key,v] of prices) if(now-v.time>limit) prices.delete(key);
   const values=[...prices.values()];
-  const [type,quote]=menu.value.split('|');
-  const selected=values.filter(v=>v.type===type && v.quote===quote);
+  const spotBooks=values.filter(v=>v.type==='Spot');
+  const [type,quote]=menu.value.split('|'), mixed=type==='Routed';
+  const selected=values.filter(p=>coinSet.has(p.coin) && (mixed?
+    p.type==='Spot' && ((DIRECT.has(p.name)&&p.quote==='INR')||(OFFSHORE.has(p.name)&&p.quote==='USDT')):
+    p.type===type && p.quote===quote));
   const venues=[...new Set(selected.map(v=>v.name))].sort();
-  const live=new Set(values.map(v=>v.name));
-  document.getElementById('wsstat').textContent=venues.length+' venues in this market · '+live.size+' streaming overall';
-  document.getElementById('venueDirectory').firstElementChild.textContent='Exchange directory · '+VENUES.filter(v=>v.entities.length).length+' requested names';
+  el('wsstat').textContent=venues.length+' venues in this market · '+new Set(values.map(v=>v.name)).size+' streaming';
+  el('venueDirectory').firstElementChild.textContent='Exchange directory · '+VENUES.filter(v=>v.entities.length).length+' requested names';
   for(const v of VENUES){
-    const count=new Set(values.filter(p=>p.name===v.name).map(p=>p.coin)).size;
-    directoryStatus.get(v.name).textContent=connections.has(v.name)
-      ?v.status+' · '+(count?count+'/'+COINS.length+' coins live':connections.get(v.name)):v.status;
+    const count=new Set(values.filter(p=>p.name===v.name&&coinSet.has(p.coin)).map(p=>p.coin)).size;
+    directoryStatus.get(v.name).textContent=connections.has(v.name)?v.status+' · '+(count?count+'/'+COINS.length+' coins live':connections.get(v.name)):v.status;
   }
-  document.getElementById('wshead').innerHTML='<tr><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
-  document.getElementById('wsrows').innerHTML=COINS.map(c=>{
+  showAds();
+  el('routeHint').textContent=mixed?'Both directions use the recorded P2P offer for the USDT venue. An unset or expired rate prevents valuation.':'Spot gaps compare matching quote currencies. A dash indicates missing inputs.';
+  el('wshead').innerHTML='<tr><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+(mixed?' · '+(DIRECT.has(v)?'INR':'USDT'):'')+'</th>').join('')+'</tr>';
+  const matrix=[],routeRows=[];
+  for(const coin of COINS){
+    const list=selected.filter(p=>p.coin===coin);
+    const route=type==='Perpetual'?null:bestSpatial(coin,list,mixed,settings,now);
+    const buy=route?.steps.find(s=>s.side==='buy'), sell=route?.steps.find(s=>s.side==='sell');
     const cells=venues.map(v=>{
-      const p=prices.get([v,type,quote,c].join('|'));
-      return p?'<td class=n title="'+(p.bid?'Bid '+format.format(p.bid)+' / Ask '+format.format(p.ask):p.label)+'">'+format.format(p.price)+'<span class=q>'+p.label+' · '+Math.max(0,Math.floor((now-p.time)/1000))+'s</span></td>':'<td class=n>—</td>';
+      const p=list.find(x=>x.name===v);
+      if(!p) return '<td class=n>—</td>';
+      const role=route?.gross>0 && (p===buy.p?'buy':p===sell.p?'sell':'');
+      const px=role==='buy'?p.ask:role==='sell'?p.bid:p.price;
+      const badge=role==='buy'?'buy ask':role==='sell'?'sell bid':p.label;
+      const style=role?(route.actionable?' fill':' edge'):'';
+      return '<td class="n'+style+'">'+format.format(px)+'<span class=q>'+badge+' · '+Math.max(0,Math.floor((now-p.time)/1000))+'s</span></td>';
     });
-    return '<tr><td>'+c+'</td>'+cells.join('')+'</tr>';
-  }).join('');
-  const result=[];
-  if(type==='Spot') for(const c of COINS){
-    const r=bestRoute(selected.filter(p=>p.coin===c));
-    if(!r) continue;
-    const {buy,sell,ratio}=r,b=fee(buy.name,quote),s=fee(sell.name,quote);
-    const net=b==null||s==null?'—':((ratio*(1-s)/(1+b)-1)*100).toFixed(3)+'%';
-    result.push('<tr><td>'+c+'</td><td>'+esc(buy.name)+'</td><td class=n>'+format.format(buy.ask)+'</td><td>'+esc(sell.name)+'</td><td class=n>'+format.format(sell.bid)+'</td><td class=n>'+((ratio-1)*100).toFixed(3)+'%</td><td class=n>'+net+'</td></tr>');
+    matrix.push('<tr><td>'+coin+'</td>'+cells.join('')+'</tr>');
+    if(route){
+      let path=esc(buy.venue)+' '+format.format(buy.p.ask)+' '+buy.p.quote+' → '+esc(sell.venue)+' '+format.format(sell.p.bid)+' '+sell.p.quote;
+      const ad=route.steps.find(s=>s.ad);
+      if(ad) path+=' · P2P '+format.format(ad.ad.rate)+' INR/USDT';
+      routeRows.push('<tr><td>'+coin+'</td><td>'+path+'</td>'+metrics(route)+'</tr>');
+    }
   }
-  document.getElementById('wsgaps').innerHTML=result.join('')||'<tr><td colspan=7>'+(type==='Spot'?'Waiting for comparable live bids and asks.':'Select a spot market to compare bids and asks.')+'</td></tr>';
+  el('wsrows').innerHTML=matrix.join('');
+  el('wsgaps').innerHTML=routeRows.join('')||'<tr><td colspan=7>'+(mixed?'Awaiting a fresh P2P rate and matching spot books.':type==='Spot'?'Awaiting two comparable books.':'Perpetuals are excluded from pure spot arbitrage.')+'</td></tr>';
+  const family=el('cycleType').value;
+  const loops=cycles(spotBooks,settings,now).filter(r=>r.kind===family).sort((a,b)=>Number(b.actionable)-Number(a.actionable)||(b.net??-Infinity)-(a.net??-Infinity)||b.gross-a.gross);
+  el('cycleCount').textContent=loops.length+' distinct directed loops';
+  const visible=el('allCycles').checked?loops:loops.slice(0,12);
+  el('cycleRows').innerHTML=visible.map(r=>'<tr><td>'+esc(r.steps[0].venue)+'</td><td>'+[r.start,...r.steps.map(s=>s.to)].join(' → ')+'</td>'+metrics(r)+'</tr>').join('')||'<tr><td colspan=7>Awaiting three live pairs on one venue.</td></tr>';
 }
+el('allCycles').onchange=el('cycleType').onchange=render;
 menu.addEventListener('change',render);
 render();
 const drawTimer=setInterval(render,1000);
 for(const source of sources) connect(source);
 window.addEventListener('pagehide',()=>{
-  running=false;clearInterval(drawTimer);
+  running=false;clearInterval(drawTimer);clearInterval(volumeTimer);clearInterval(offerTimer);
   for(const id of timers) clearTimeout(id);
   for(const s of sockets) s.close();
 });

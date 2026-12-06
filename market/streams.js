@@ -1,12 +1,19 @@
 const coinSet = new Set(COINS);
 const prices = new Map();
+const volumesWS = new Map();
+const assetCodes = [...COINS,"INR","USD","USDT","USDC","TUSD","DAI","FDUSD"].sort((a,b)=>b.length-a.length);
 const connections = new Map();
 const limit = 30000;
 const sources = [];
 
 function marketPair(symbol) {
-  const match = /^([A-Z0-9]+?)[/, _-]?(USDT|INR|USD)$/.exec(String(symbol).toUpperCase());
-  return match && coinSet.has(match[1]) ? match.slice(1) : null;
+  const compact=String(symbol).toUpperCase().replace(/[-/_, ]/g,'');
+  for(const quote of assetCodes){
+    if(!compact.endsWith(quote)) continue;
+    const coin=compact.slice(0,-quote.length);
+    if(coin!==quote && assetCodes.includes(coin)) return [coin,quote];
+  }
+  return null;
 }
 function epoch(value) {
   if (value == null) return Date.now();
@@ -16,7 +23,7 @@ function epoch(value) {
   return n < 1e11 ? n * 1000 : n;
 }
 function valid(n) { return Number.isFinite(n) && n > 0; }
-function publish(name, type, symbol, bid, ask, fallback, stamp, label='last') {
+function publish(name, type, symbol, bid, ask, fallback, stamp, label='last', bidQty, askQty, turnover) {
   const pair = marketPair(symbol);
   if (!pair) return;
   bid = Number(bid); ask = Number(ask); fallback = Number(fallback);
@@ -27,7 +34,8 @@ function publish(name, type, symbol, bid, ask, fallback, stamp, label='last') {
   const [coin, quote] = pair;
   const key = [name,type,quote,coin].join('|');
   if ((prices.get(key)?.time || 0) > time) return;
-  prices.set(key,{name,type,quote,coin,bid:book?bid:null,ask:book?ask:null,
+  if(valid(Number(turnover))) volumesWS.set(key,{amount:Number(turnover),time});
+  prices.set(key,{name,type,quote,coin,bidQty:Number(bidQty),askQty:Number(askQty),bid:book?bid:null,ask:book?ask:null,
     price:book?(bid+ask)/2:fallback, label:book?'mid':label, time});
 }
 function stream(name, url, open, message, options={}) {
@@ -49,7 +57,7 @@ function socketIO(name, host, options, join, message) {
     }
   },{...options,rawMessage:true});
 }
-const spot = (name,symbol,bid,ask,last,stamp)=>publish(name,'Spot',symbol,bid,ask,last,stamp);
+const spot = (name,symbol,bid,ask,last,stamp,bidQty,askQty,turnover)=>publish(name,'Spot',symbol,bid,ask,last,stamp,'last',bidQty,askQty,turnover);
 const perp = (name,symbol,bid,ask,last,stamp,label)=>publish(name,'Perpetual',symbol,bid,ask,last,stamp,label);
 function first(levels) { return levels?.[0]?.[0]; }
 function batches(list,size) {
@@ -66,20 +74,24 @@ stream('BuyUcoin','wss://ws.buyucoin.com/market',ctx=>{
   if(j.nsp?.startsWith('liveOrders_') && Number(j.data?.size)>0)
     publish('BuyUcoin','Spot',j.nsp.slice(11),null,null,j.data.price,j.data.time,'order');
 });
-stream('Binance','wss://data-stream.binance.vision/stream?streams='+COINS.map(c=>c.toLowerCase()+'usdt@bookTicker').join('/'),
-  null,({data:d})=>spot('Binance',d.s,d.b,d.a));
+// Subscribe to all candidate pairs among the watchlist and supported bridge assets.
+stream('Binance','wss://data-stream.binance.vision/ws',ctx=>{
+  const symbols=assetCodes.filter(a=>a!=='INR'&&a!=='USD');
+  const topics=symbols.flatMap(a=>symbols.filter(b=>b!==a).map(b=>(a+b).toLowerCase()+'@bookTicker'));
+  ctx.send({method:'SUBSCRIBE',params:topics,id:1});
+},d=>{if(d.s) spot('Binance',d.s,d.b,d.a,null,null,d.B,d.A);});
 stream('OKX','wss://ws.okx.com:8443/ws/v5/public',ctx=>{
   ctx.send({op:'subscribe',args:pairs('-USDT').map(instId=>({channel:'tickers',instId}))});
   ctx.every(()=>ctx.raw('ping'),20000);
-},j=>{for(const d of j.data||[]) spot('OKX',d.instId,d.bidPx,d.askPx,d.last,d.ts);});
+},j=>{for(const d of j.data||[]) spot('OKX',d.instId,d.bidPx,d.askPx,d.last,d.ts,d.bidSz,d.askSz,d.volCcy24h);});
 stream('Bybit','wss://stream.bybit.com/v5/public/spot',ctx=>{
   for (const args of batches(pairs('USDT').map(p=>'orderbook.1.'+p),10)) ctx.send({op:'subscribe',args});
   ctx.every(()=>ctx.send({op:'ping'}),20000);
-},j=>{if(j.data?.s) spot('Bybit',j.data.s,first(j.data.b),first(j.data.a),null,j.ts);});
+},j=>{if(j.data?.s) spot('Bybit',j.data.s,first(j.data.b),first(j.data.a),null,j.ts,j.data.b?.[0]?.[1],j.data.a?.[0]?.[1]);});
 stream('Coinbase','wss://ws-feed.exchange.coinbase.com',ctx=>{
   // Send one request per product so a delisting cannot invalidate a batch.
-  [...pairs('-USD'),...pairs('-USDT')].forEach((p,i)=>ctx.later(()=>ctx.send({type:'subscribe',product_ids:[p],channels:['ticker']}),i*260));
-},j=>{if(j.type==='ticker') spot('Coinbase',j.product_id,j.best_bid,j.best_ask,j.price,j.time);});
+  [...pairs('-USD'),...pairs('-USDT'),'BTC-INR','ETH-INR','SOL-INR','USDC-INR'].forEach((p,i)=>ctx.later(()=>ctx.send({type:'subscribe',product_ids:[p],channels:['ticker']}),i*260));
+},j=>{if(j.type==='ticker') spot('Coinbase',j.product_id,j.best_bid,j.best_ask,j.price,j.time,j.best_bid_size,j.best_ask_size,Number(j.volume_24h)*Number(j.price));});
 stream('KuCoin',async()=>{
   const r=await fetch('?kucoin=1',{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!r.ok) throw Error('Token request failed');
@@ -89,11 +101,11 @@ stream('KuCoin',async()=>{
     ctx.send({id:'1',type:'subscribe',topic:'/market/ticker:all',response:true});
     ctx.every(()=>ctx.send({id:String(Date.now()),type:'ping'}),9000);
   }
-  if(j.type==='message') spot('KuCoin',j.subject,j.data.bestBid,j.data.bestAsk,j.data.price);
+  if(j.type==='message') spot('KuCoin',j.subject,j.data.bestBid,j.data.bestAsk,j.data.price,null,j.data.bestBidSize,j.data.bestAskSize);
 });
 stream('Gate.io','wss://api.gateio.ws/ws/v4/',ctx=>
   ctx.send({time:Math.floor(Date.now()/1000),channel:'spot.book_ticker',event:'subscribe',payload:pairs('_USDT')}),
-  j=>{if(j.event==='update') spot('Gate.io',j.result.s,j.result.b,j.result.a,null,j.result.t);});
+  j=>{if(j.event==='update') spot('Gate.io',j.result.s,j.result.b,j.result.a,null,j.result.t,j.result.B,j.result.A);});
 stream('Crypto.com','wss://stream.crypto.com/exchange/v1/market',ctx=>{
   ctx.later(()=>ctx.send({id:1,method:'subscribe',params:{channels:pairs('_USDT').map(p=>'ticker.'+p)}}),1100);
 },(j,ctx)=>{
@@ -111,8 +123,9 @@ stream('CoinDCX',relaySocket.href,null,({event,data:d})=>{
     }
   }
   if(event==='depth-snapshot' && d?.bids && d.asks) {
-    const levels=side=>Object.entries(side).filter(([,qty])=>Number(qty)>0).map(([p])=>Number(p));
-    spot('CoinDCX',d.s,Math.max(...levels(d.bids)),Math.min(...levels(d.asks)),null,d.ts);
+    const best=(side,choose)=>Object.entries(side).filter(([p,q])=>Number(p)>0 && Number(q)>0).reduce((a,b)=>!a||choose(Number(b[0]),Number(a[0]))?b:a,null);
+    const bid=best(d.bids,(a,b)=>a>b), ask=best(d.asks,(a,b)=>a<b);
+    if(bid && ask) spot('CoinDCX',d.s,bid[0],ask[0],null,d.ts,bid[1],ask[1]);
   }
 },{eventStream:relayEndpoint.href});
 function freshBook(name,type,[coin,quote]){
@@ -121,10 +134,10 @@ function freshBook(name,type,[coin,quote]){
 }
 socketIO('CoinSwitchX','ws.coinswitch.co',{namespace:'coinswitchx',path:'/pro/realtime-rates-socket/spot/coinswitchx/'},
   emit=>COINS.forEach(c=>emit('FETCH_ORDER_BOOK_CS_PRO',{event:'subscribe',pair:c+',INR'})),
-  (event,d)=>{if(event==='FETCH_ORDER_BOOK_CS_PRO' && d.s) spot('CoinSwitchX',d.s,first(d.bids),first(d.asks),null,d.timestamp);});
+  (event,d)=>{if(event==='FETCH_ORDER_BOOK_CS_PRO' && d.s) spot('CoinSwitchX',d.s,first(d.bids),first(d.asks),null,d.timestamp,d.bids?.[0]?.[1],d.asks?.[0]?.[1]);});
 stream('WazirX','wss://stream.wazirx.com/stream',ctx=>{
   ctx.send({event:'subscribe',streams:COINS.flatMap(c=>['inr','usdt'].map(q=>c.toLowerCase()+q+'@depth10@100ms'))});
-},j=>{const d=j.data;if(d?.s) spot('WazirX',d.s,first(d.b),first(d.a),null,d.E);});
+},j=>{const d=j.data;if(d?.s) spot('WazirX',d.s,first(d.b),first(d.a),null,d.E,d.b?.[0]?.[1],d.a?.[0]?.[1]);});
 stream('Valr','wss://api.valr.com/ws/trade',ctx=>{
   for(const pair of pairs('USDT')) ctx.send({type:'SUBSCRIBE',subscriptions:[{event:'AGGREGATED_ORDERBOOK_UPDATE',pairs:[pair]}]});
 },j=>{if(j.type==='AGGREGATED_ORDERBOOK_UPDATE') spot('Valr',j.currencyPairSymbol,j.data.Bids?.[0]?.price,j.data.Asks?.[0]?.price,null,j.data.LastChange);});
