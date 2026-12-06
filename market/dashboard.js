@@ -1,6 +1,8 @@
 const markets = [['Routed','INR'],['Spot','USDT'],['Spot','USDC'],['Spot','INR'],['Spot','USD'],['Perpetual','INR'],['Perpetual','USD'],['Perpetual','USDT']];
 const menu=document.getElementById('market');
+menu.add(new Option('All venues · ₹ combined','combined'));
 for(const [type,quote] of markets) menu.add(new Option(type+' · '+quote,type+'|'+quote));
+menu.value='combined';
 const directory=document.getElementById('venues');
 const directoryStatus=new Map();
 for(const venue of VENUES){
@@ -27,13 +29,18 @@ function metrics(r){
   return '<td>'+percent(r.gross)+'</td><td>'+percent(r.net)+'</td><td>'+
     (r.minVol==null?'—':fmtUSD.format(r.minVol))+'</td><td>'+maxProfit(r)+'</td><td>'+esc(status)+'</td>';
 }
+function bestCombined(coin,list,now){
+  const a=bestSpatial(coin,list,false,settings,now), b=bestSpatial(coin,list,true,settings,now);
+  let best=a; if(b && (!best||better(b,best))) best=b;
+  return best;
+}
 function render(){
   const now=Date.now();
   for(const [key,v] of prices) if(now-v.time>limit) prices.delete(key);
   const values=[...prices.values()];
   const spotBooks=values.filter(v=>v.type==='Spot');
-  const [type,quote]=menu.value.split('|'), mixed=type==='Routed';
-  const selected=values.filter(p=>coinSet.has(p.coin) && (mixed?
+  const [type,quote]=menu.value.split('|'), mixed=type==='Routed', combined=menu.value==='combined';
+  const selected=values.filter(p=>coinSet.has(p.coin) && (combined?p.type==='Spot':mixed?
     p.type==='Spot' && ((DIRECT.has(p.name)&&p.quote==='INR')||(OFFSHORE.has(p.name)&&p.quote==='USDT')):
     p.type===type && p.quote===quote));
   const venues=[...new Set(selected.map(v=>v.name))].sort();
@@ -44,17 +51,17 @@ function render(){
     directoryStatus.get(v.name).textContent=connections.has(v.name)?v.status+' · '+(count?count+'/'+COINS.length+' coins live':connections.get(v.name)):v.status;
   }
   showAds();
-  el('routeHint').textContent=(mixed?'Both directions use the recorded P2P offer for the USDT venue. An unset or expired rate prevents valuation.':'Spot gaps compare matching quote currencies. A dash indicates missing inputs.')+' Matrix cells shown in ₹ (INR equivalent); native quote in tooltip.';
+  el('routeHint').textContent=(combined?'All streaming venues combined: best cross-exchange route per coin (same-quote and INR↔USDT via P2P), with three-leg loops below. ':mixed?'Both directions use the recorded P2P offer for the USDT venue. An unset or expired rate prevents valuation. ':'Spot gaps compare matching quote currencies. A dash indicates missing inputs. ')+'Matrix cells shown in ₹ (INR equivalent); native quote in tooltip.';
   el('wshead').innerHTML='<tr><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+(mixed?' · '+(DIRECT.has(v)?'INR':'USDT'):'')+'</th>').join('')+'</tr>';
   const matrix=[],routeRows=[];
   for(const coin of COINS){
     const list=selected.filter(p=>p.coin===coin);
-    const route=type==='Perpetual'?null:bestSpatial(coin,list,mixed,settings,now);
+    const route=type==='Perpetual'?null:(combined?bestCombined(coin,list,now):bestSpatial(coin,list,mixed,settings,now));
     const buy=route?.steps.find(s=>s.side==='buy'), sell=route?.steps.find(s=>s.side==='sell');
     const cells=venues.map(v=>{
-      const p=list.find(x=>x.name===v);
+      const p=(buy&&buy.p&&buy.p.name===v)?buy.p:(sell&&sell.p&&sell.p.name===v)?sell.p:list.find(x=>x.name===v);
       if(!p) return '<td class=n>—</td>';
-      const role=route?.gross>0 && (p===buy.p?'buy':p===sell.p?'sell':'');
+      const role=route?.gross>0 && (p===buy?.p?'buy':p===sell?.p?'sell':'');
       const px=role==='buy'?p.ask:role==='sell'?p.bid:p.price;
       const badge=role==='buy'?'buy ask':role==='sell'?'sell bid':p.label;
       const style=role?(route.actionable?' fill':' edge'):'';
@@ -66,7 +73,7 @@ function render(){
     });
     matrix.push('<tr><td>'+coin+'</td>'+cells.join('')+'</tr>');
     if(route){
-      let path=esc(buy.venue)+' '+format.format(buy.p.ask)+' '+buy.p.quote+' → '+esc(sell.venue)+' '+format.format(sell.p.bid)+' '+sell.p.quote;
+      let path='['+esc(route.kind)+'] '+esc(buy.venue)+' '+format.format(buy.p.ask)+' '+buy.p.quote+' → '+esc(sell.venue)+' '+format.format(sell.p.bid)+' '+sell.p.quote;
       const ad=route.steps.find(s=>s.ad);
       if(ad) path+=' · P2P '+format.format(ad.ad.rate)+' INR/USDT';
       routeRows.push('<tr><td>'+coin+'</td><td>'+path+'</td>'+metrics(route)+'</tr>');
