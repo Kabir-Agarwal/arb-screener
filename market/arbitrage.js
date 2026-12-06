@@ -43,7 +43,7 @@ function evaluate(kind,coin,steps,s,now) {
   const times=books.map(x=>x.time);
   if(times.some(t=>!Number.isFinite(t)||t>now+1000||now-t>30000) || Math.max(...times)-Math.min(...times)>5000)
     reasons.add('quotes out of sync');
-  let gross=1,net=1,size=Infinity,minSize=0,minVol=Infinity;
+  let gross=1,net=1,size=Infinity,cap=Infinity,minSize=0,minVol=Infinity;
   for(const step of steps){
     const before=net;
     if(step.p){
@@ -54,7 +54,7 @@ function evaluate(kind,coin,steps,s,now) {
       if(!(vol>=LIQUIDITY_USD)) reasons.add(vol==null?'24h volume unavailable':'low 24h volume');
       const usd=s.usd(step.from);
       if(!(usd>0)) reasons.add('USD valuation unavailable');
-      else if(vol>0) size=Math.min(size,vol/usd/before);
+      else if(vol>0){ size=Math.min(size,vol/usd/before); cap=Math.min(cap,vol/usd/before); }
       if(!(step.cap>0)) reasons.add('book size unavailable');
     } else {
       if(!step.ad.firm) reasons.add('P2P offer unconfirmed');
@@ -64,18 +64,20 @@ function evaluate(kind,coin,steps,s,now) {
     }
     const balance=s.balances[step.venue+'|'+step.from];
     if(!(balance>0)) reasons.add(kind==='Triangular'||kind==='Cross-quote'?'pre-fund each leg':'needs transfer / pre-funding');
-    if(step.cap>0) size=Math.min(size,step.cap/before);
+    if(step.cap>0){ size=Math.min(size,step.cap/before); cap=Math.min(cap,step.cap/before); }
     if(balance>0) size=Math.min(size,balance/before);
     if(!Number.isFinite(step.net)) reasons.add('fee unknown');
     gross*=step.raw; net*=step.net;
   }
   const startingUSD=s.usd(start);
-  if(minVol>0 && startingUSD>0) size=Math.min(size,minVol/startingUSD);
+  if(minVol>0 && startingUSD>0){ size=Math.min(size,minVol/startingUSD); cap=Math.min(cap,minVol/startingUSD); }
   if(size<minSize) reasons.add('below P2P minimum');
   if(!s.ready) reasons.add('order limits / fees unconfirmed');
   const available=Number.isFinite(size)&&size>0&&reasons.size===0;
   return {kind,coin,steps,start,gross:(gross-1)*100,net:Number.isFinite(net)?(net-1)*100:null,
     minVol:Number.isFinite(minVol)?minVol:null,size:available?size:null,
+    capSize:Number.isFinite(cap)&&cap>0?cap:null,
+    indicativeProfit:(Number.isFinite(net)&&net>1&&Number.isFinite(cap)&&cap>0)?(net-1)*cap:null,
     profit:available&&net>1?(net-1)*size:null,actionable:available&&net>1,reasons:[...reasons],
     tds:steps.filter(x=>x.withheld).length};
 }

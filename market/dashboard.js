@@ -20,8 +20,10 @@ const toINR=(px,quote)=>{const u=usdValue(quote),inr=usdValue('INR');return u>0&
 
 const percent=n=>Number.isFinite(n)?n.toFixed(3)+'%':'—';
 function maxProfit(r){
-  if(r.profit==null) return '—';
-  return format.format(r.profit)+' '+r.start+'<span class=q> on '+format.format(r.size)+' '+r.start+'</span>';
+  const inr=v=>{const k=toINR(v,r.start);return k!=null?'₹'+format.format(k):format.format(v)+' '+r.start;};
+  if(r.profit!=null) return inr(r.profit)+'<span class=q> on '+format.format(r.size)+' '+r.start+'</span>';
+  if(r.indicativeProfit!=null) return '~'+inr(r.indicativeProfit)+'<span class=q> indicative · cap '+format.format(r.capSize)+' '+r.start+'</span>';
+  return '—';
 }
 function metrics(r){
   let status=r.reasons.join(' · ') || (r.actionable?'Tradable on entered terms':'Net cash ≤ 0');
