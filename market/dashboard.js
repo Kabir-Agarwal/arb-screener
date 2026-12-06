@@ -17,6 +17,8 @@ for(const venue of VENUES){
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const format=new Intl.NumberFormat(undefined,{maximumSignificantDigits:8});
 const toINR=(px,quote)=>{const u=usdValue(quote),inr=usdValue('INR');return u>0&&inr>0?px*u/inr:null;};
+const MARKET_BLOCK=new Set(['quotes out of sync','low 24h volume','24h volume unavailable','book size unavailable','USD valuation unavailable','P2P capacity unavailable','P2P limits unavailable','below P2P minimum','Indian account route unverified','fee unknown']);
+const tradableNow=r=>!!(r&&r.net>0&&r.capSize!=null&&r.capSize>0&&!r.reasons.some(x=>MARKET_BLOCK.has(x)));
 
 const percent=n=>Number.isFinite(n)?n.toFixed(3)+'%':'—';
 function maxProfit(r){
@@ -27,16 +29,17 @@ function maxProfit(r){
 }
 function renderBest(r){
   const box=el('bestArb'); if(!box) return;
-  if(!r){ box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now</span><span class=dim>No positive gap right now.</span>'; return; }
+  if(!r){ box.className='best'; box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now</span><span class=dim>No positive gap right now.</span>'; return; }
+  const green=tradableNow(r); box.className=green?'best live':'best';
   const b=r.steps.find(x=>x.side==='buy'), s=r.steps.find(x=>x.side==='sell'), ad=r.steps.find(x=>x.ad);
   const m=(v,q)=>{const k=toINR(v,q);return k!=null?'₹'+format.format(k):format.format(v)+' '+q;};
   const p=r.profit!=null?r.profit:r.indicativeProfit;
   const pStr=p==null?'—':(r.profit!=null?'':'~')+(toINR(p,r.start)!=null?'₹'+format.format(toINR(p,r.start)):format.format(p)+' '+r.start);
   const size=r.size!=null?format.format(r.size)+' '+r.start:(r.capSize!=null?'up to '+format.format(r.capSize)+' '+r.start:'—');
-  box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now</span>'+
+  box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now'+(green?' <span class=badge>&#10003; TRADABLE NOW</span>':'')+'</span>'+
     '<b>'+esc(r.coin)+'</b> &middot; ['+esc(r.kind)+'] &middot; Net <b>'+percent(r.net)+'</b><br>'+
     'BUY '+esc(b.venue)+' @ '+m(b.p.ask,b.p.quote)+' &rarr; SELL '+esc(s.venue)+' @ '+m(s.p.bid,s.p.quote)+(ad?' &middot; P2P '+format.format(ad.ad.rate)+' ₹/USDT':'')+'<br>'+
-    'Max profit <b>'+pStr+'</b> &middot; position '+size+' &middot; <span class=dim>'+(r.actionable?'tradable now':esc(r.reasons.join(' · ')||'indicative'))+'</span>';
+    'Max profit <b>'+pStr+'</b> &middot; position '+size+' &middot; <span class=dim>'+(green?'confirm P2P offer + pre-fund to lock it':esc(r.reasons.join(' · ')||'indicative'))+'</span>';
 }
 function metrics(r){
   let status=r.reasons.join(' · ') || (r.actionable?'Tradable on entered terms':'Net cash ≤ 0');
@@ -69,7 +72,7 @@ function allOpportunities(spot,now){
   }
   return out;
 }
-function oppRow(r){
+function oppRow(r,rank){
   const money=(v,q)=>{const k=toINR(v,q);return k!=null?'₹'+format.format(k):format.format(v)+' '+q;};
   const loop=r.kind==='Triangular'||r.kind==='Cross-quote';
   const buy=r.steps.find(s=>s.side==='buy'), sell=r.steps.find(s=>s.side==='sell'), ad=r.steps.find(s=>s.ad);
@@ -79,9 +82,12 @@ function oppRow(r){
   const prof=r.profit!=null?r.profit:r.indicativeProfit;
   const profStr=prof==null?'—':(r.profit!=null?'':'~')+money(prof,r.start);
   const capStr=r.capSize!=null?money(r.capSize,r.start):'—';
-  const note=r.actionable?'tradable now':esc(r.reasons[0]||'indicative');
-  return '<tr><td>'+esc(r.kind)+'</td><td>'+esc(r.coin)+'</td><td>'+where+'</td>'+
-    '<td class="n'+(r.net>0?' g':'')+'">'+percent(r.net)+'</td><td class=n>'+percent(r.gross)+'</td>'+
+  const green=tradableNow(r);
+  const cls=green?' class=gm':(r.net>0?'':' class=dm');
+  const badge=green?' <span class=badge>&#10003; TRADABLE</span>':'';
+  const note=green?'live net &gt; 0 · confirm P2P offer + pre-fund to lock it':esc(r.reasons[0]||'');
+  return '<tr'+cls+'><td class=rk>'+rank+'</td><td>'+esc(r.kind)+'</td><td>'+esc(r.coin)+'</td><td>'+where+'</td>'+
+    '<td class="n'+(r.net>0?' g':'')+'">'+percent(r.net)+badge+'</td><td class=n>'+percent(r.gross)+'</td>'+
     '<td>'+action+'<span class=q>'+note+'</span></td>'+
     '<td class=n>'+profStr+'</td><td class=n>'+capStr+'</td></tr>';
 }
@@ -102,25 +108,19 @@ function render(){
   const opps=allOpportunities(spotBooks,now);
   renderBest(opps[0]&&opps[0].net>0?opps[0]:null);
   el('oppHint').textContent='All pure-arb types pooled (spatial, INR routed, triangular, cross-quote), de-duped, best net first. Net = after fees, 0.5% slippage per leg, 1% TDS on INR sells, and the live P2P rate. "Capital req." is the ₹ you deploy on the shown size; pre-funding both sides is roughly double.';
-  el('oppRows').innerHTML=opps.map(oppRow).join('')||'<tr><td colspan=8>No positive price gap on any live venue right now.</td></tr>';
+  el('oppRows').innerHTML=opps.map((r,i)=>oppRow(r,i+1)).join('')||'<tr><td colspan=9>No positive price gap on any live venue right now.</td></tr>';
   el('wshead').innerHTML='<tr><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
   const matrix=[];
   for(const coin of COINS){
     const list=selected.filter(p=>p.coin===coin);
-    const route=bestCombined(coin,list,now);
-    const buy=route?.steps.find(s=>s.side==='buy'), sell=route?.steps.find(s=>s.side==='sell');
     const cells=venues.map(v=>{
-      const p=(buy&&buy.p&&buy.p.name===v)?buy.p:(sell&&sell.p&&sell.p.name===v)?sell.p:list.find(x=>x.name===v);
+      const p=list.find(x=>x.name===v);
       if(!p) return '<td class=n>—</td>';
-      const role=route?.gross>0 && (p===buy?.p?'buy':p===sell?.p?'sell':'');
-      const px=role==='buy'?p.ask:role==='sell'?p.bid:p.price;
-      const badge=role==='buy'?'buy ask':role==='sell'?'sell bid':p.label;
-      const style=role?(route.actionable?' fill':' edge'):'';
+      const px=p.price??p.ask??p.bid;
       const inr=toINR(px,p.quote);
       const shown=inr!=null?'₹'+format.format(inr):format.format(px);
       const age=Math.max(0,Math.floor((now-p.time)/1000));
-      const sub=(inr!=null?esc(p.quote+' '+format.format(px))+' · ':'')+badge+' · '+age+'s';
-      return '<td class="n'+style+'" title="'+esc(p.quote+' '+format.format(px))+'">'+shown+'<span class=q>'+sub+'</span></td>';
+      return '<td class=n title="'+esc(p.quote+' '+format.format(px))+'">'+shown+'<span class=q>'+esc(p.quote)+' · '+age+'s</span></td>';
     });
     matrix.push('<tr><td>'+coin+'</td>'+cells.join('')+'</tr>');
   }
