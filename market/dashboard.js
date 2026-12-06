@@ -86,10 +86,11 @@ function oppRow(r,rank){
   const cls=green?' class=gm':(r.net>0?'':' class=dm');
   const badge=green?' <span class=badge>&#10003; TRADABLE</span>':'';
   const note=green?'live net &gt; 0 · confirm P2P offer + pre-fund to lock it':esc(r.reasons[0]||'');
-  return '<tr'+cls+'><td class=rk>'+rank+'</td><td>'+esc(r.kind)+'</td><td>'+esc(r.coin)+'</td><td>'+where+'</td>'+
-    '<td class="n'+(r.net>0?' g':'')+'">'+percent(r.net)+badge+'</td><td class=n>'+percent(r.gross)+'</td>'+
-    '<td>'+action+'<span class=q>'+note+'</span></td>'+
-    '<td class=n>'+profStr+'</td><td class=n>'+capStr+'</td></tr>';
+  return '<tr'+cls+'><td class=rk>'+rank+'</td><td><b>'+esc(r.coin)+'</b></td><td>'+esc(r.kind)+'</td>'+
+    '<td class="n'+(r.net>0?' g':'')+'">'+percent(r.net)+badge+'</td>'+
+    '<td class=n>'+profStr+'</td><td class=n>'+capStr+'</td>'+
+    '<td class=n>'+percent(r.gross)+'</td><td>'+where+'</td>'+
+    '<td>'+action+'<span class=q>'+note+'</span></td></tr>';
 }
 function render(){
   const now=Date.now();
@@ -109,21 +110,26 @@ function render(){
   renderBest(opps[0]&&opps[0].net>0?opps[0]:null);
   el('oppHint').textContent='All pure-arb types pooled (spatial, INR routed, triangular, cross-quote), de-duped, best net first. Net = after fees, 0.5% slippage per leg, 1% TDS on INR sells, and the live P2P rate. "Capital req." is the ₹ you deploy on the shown size; pre-funding both sides is roughly double.';
   el('oppRows').innerHTML=opps.map((r,i)=>oppRow(r,i+1)).join('')||'<tr><td colspan=9>No positive price gap on any live venue right now.</td></tr>';
-  el('wshead').innerHTML='<tr><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
+  el('wshead').innerHTML='<tr><th class=rk>#</th><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
   const matrix=[];
-  for(const coin of COINS){
+  COINS.forEach((coin,i)=>{
     const list=selected.filter(p=>p.coin===coin);
+    const route=bestCombined(coin,list,now);
+    const buyV=(route&&route.gross>0&&route.steps.find(s=>s.side==='buy')||{}).venue;
+    const sellV=(route&&route.gross>0&&route.steps.find(s=>s.side==='sell')||{}).venue;
     const cells=venues.map(v=>{
       const p=list.find(x=>x.name===v);
       if(!p) return '<td class=n>—</td>';
       const px=p.price??p.ask??p.bid;
       const inr=toINR(px,p.quote);
       const shown=inr!=null?'₹'+format.format(inr):format.format(px);
+      const tag=v===buyV?'<span class=mk>BUY</span>':v===sellV?'<span class=mk>SELL</span>':'';
+      const cls=v===buyV?'n buyc':v===sellV?'n sellc':'n';
       const age=Math.max(0,Math.floor((now-p.time)/1000));
-      return '<td class=n title="'+esc(p.quote+' '+format.format(px))+'">'+shown+'<span class=q>'+esc(p.quote)+' · '+age+'s</span></td>';
+      return '<td class="'+cls+'" title="'+esc(p.quote+' '+format.format(px))+'">'+shown+tag+'<span class=q>'+esc(p.quote)+' · '+age+'s</span></td>';
     });
-    matrix.push('<tr><td>'+coin+'</td>'+cells.join('')+'</tr>');
-  }
+    matrix.push('<tr><td class=rk>'+(i+1)+'</td><td><b>'+coin+'</b></td>'+cells.join('')+'</tr>');
+  });
   el('wsrows').innerHTML=matrix.join('');
 }
 menu.addEventListener('change',render);
