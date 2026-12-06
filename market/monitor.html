@@ -1,0 +1,15 @@
+<style>
+:root{--blue:#7ec8ff}.wrap{max-width:1480px}.overview{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin:24px 0 8px}.overview h2{margin:0}.sub,.q{line-height:1.5}
+th{background:#101820;text-align:left;font-size:12px;color:var(--dim)}.n{text-align:right;font-variant-numeric:tabular-nums}.scroll{overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--p2)}select{color:var(--ink);background:var(--p);border:1px solid var(--ln);border-radius:6px;padding:8px}.bar label{display:inline-flex;gap:6px;align-items:center}
+#matrix .frozen{position:sticky;left:0;background:var(--p2);z-index:1;text-align:left}#matrix td{min-width:104px}.low{background:#15334b;color:#b5deff}.high{background:#123f32;color:#aff4ce}.q{display:block;color:var(--dim);font-size:11px}.low .q,.high .q{color:inherit}#leaders .gap{font:600 14px var(--m);color:var(--acc)}#leaders tbody tr:first-child{background:#14261f}details{margin:20px 0;padding:12px;background:var(--p2);border-radius:8px}summary{cursor:pointer}#directory{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}#directory a{color:var(--ink)}.hint{font-size:12px;color:var(--dim);margin:7px 0 12px}.numbers{font-family:var(--m)}
+</style></head><body><main class=wrap>
+<header><div class=logo>A</div><div><h1>Arb Screener</h1><div class=sub>Live exchange prices</div></div></header>
+<div class=overview><h2>Largest price differences</h2><span class=sub id=coverage></span></div>
+<div class=bar><label>Market <select id=market><option value=all>Spot · USDT equivalent</option><option>INR</option><option>USDT</option><option>USD</option><option>USDC</option><option value=perp>Perpetuals · USDT equivalent</option></select></label>
+<label>Compare <select id=method><option value=price>Displayed prices</option><option value=book>Lowest ask to highest bid</option></select></label><label><input type=checkbox id=extras>Include 4 additional exchanges</label></div>
+<p class=hint id=basis></p>
+<div class=scroll><table id=leaders><thead><tr><th>Coin</th><th>Lowest venue</th><th class=n>Low price</th><th>Highest venue</th><th class=n>High price</th><th class=n>Difference</th><th class=n>Gap %</th></tr></thead><tbody></tbody></table></div>
+<div class=overview><h2>Exchange price matrix</h2><span class=sub id=matrixUnit></span></div><p class=hint>Blue marks the low and green marks the high. Each cell shows its native market and price type. Public REST snapshots without a recent observed price change are display-only.</p>
+<div class=scroll><table id=matrix><thead></thead><tbody></tbody></table></div>
+<details><summary id=directoryTitle>Exchange coverage</summary><div id=directory></div></details></main>
+__LIVE_SCRIPTS__</body></html>

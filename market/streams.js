@@ -90,7 +90,7 @@ stream('Bybit','wss://stream.bybit.com/v5/public/spot',ctx=>{
 },j=>{if(j.data?.s) spot('Bybit',j.data.s,first(j.data.b),first(j.data.a),null,j.ts,j.data.b?.[0]?.[1],j.data.a?.[0]?.[1]);});
 stream('Coinbase','wss://ws-feed.exchange.coinbase.com',ctx=>{
   // Send one request per product so a delisting cannot invalidate a batch.
-  [...pairs('-USD'),...pairs('-USDT'),'BTC-INR','ETH-INR','SOL-INR','USDC-INR'].forEach((p,i)=>ctx.later(()=>ctx.send({type:'subscribe',product_ids:[p],channels:['ticker']}),i*260));
+  [...pairs('-USD'),...pairs('-USDT'),'BTC-INR','ETH-INR','SOL-INR','USDC-INR','USDT-USD'].forEach((p,i)=>ctx.later(()=>ctx.send({type:'subscribe',product_ids:[p],channels:['ticker']}),i*260));
 },j=>{if(j.type==='ticker') spot('Coinbase',j.product_id,j.best_bid,j.best_ask,j.price,j.time,j.best_bid_size,j.best_ask_size,Number(j.volume_24h)*Number(j.price));});
 stream('KuCoin',async()=>{
   const r=await fetch('?kucoin=1',{cache:'no-store',signal:AbortSignal.timeout(10000)});
@@ -136,7 +136,7 @@ socketIO('CoinSwitchX','ws.coinswitch.co',{namespace:'coinswitchx',path:'/pro/re
   emit=>COINS.forEach(c=>emit('FETCH_ORDER_BOOK_CS_PRO',{event:'subscribe',pair:c+',INR'})),
   (event,d)=>{if(event==='FETCH_ORDER_BOOK_CS_PRO' && d.s) spot('CoinSwitchX',d.s,first(d.bids),first(d.asks),null,d.timestamp,d.bids?.[0]?.[1],d.asks?.[0]?.[1]);});
 stream('WazirX','wss://stream.wazirx.com/stream',ctx=>{
-  ctx.send({event:'subscribe',streams:COINS.flatMap(c=>['inr','usdt'].map(q=>c.toLowerCase()+q+'@depth10@100ms'))});
+  ctx.send({event:'subscribe',streams:[...COINS,'USDT'].flatMap(c=>(c==='USDT'?['inr']:['inr','usdt']).map(q=>c.toLowerCase()+q+'@depth10@100ms'))});
 },j=>{const d=j.data;if(d?.s) spot('WazirX',d.s,first(d.b),first(d.a),null,d.E,d.b?.[0]?.[1],d.a?.[0]?.[1]);});
 stream('Valr','wss://api.valr.com/ws/trade',ctx=>{
   for(const pair of pairs('USDT')) ctx.send({type:'SUBSCRIBE',subscriptions:[{event:'AGGREGATED_ORDERBOOK_UPDATE',pairs:[pair]}]});

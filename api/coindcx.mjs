@@ -7,6 +7,7 @@ import coins from '../market/coins.json' with {type:'json'};
 const wss=new WebSocketServer({noServer:true,maxPayload:1024});
 const listeners=new Set();
 const pairs=new Set(coins.flatMap(c=>[c+'USDT',c+'INR']));
+pairs.add('USDTINR');
 let upstream, retryTimer;
 function broadcast(event,data){
   const text=JSON.stringify({event,data});
@@ -26,6 +27,7 @@ function start(){
       if(packet.startsWith('0')) return ws.send('40');
       if(packet.startsWith('40')){
         join('currentPrices@spot@1s');
+        join('I-USDT_INR@orderbook@20');
         let i=0;
         for(const coin of coins) for(const [prefix,quote] of [['I','INR'],['B','USDT']]){
           const room=prefix+'-'+coin+'_'+quote+'@orderbook@20';

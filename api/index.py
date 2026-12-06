@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from public_prices import price_snapshot
 from market_stats import snapshot, p2p_offers
 from scan_mod import SRCS, fetch, gaps, meta_of
 from t1 import P as P1
@@ -18,10 +19,17 @@ MARKET = Path(__file__).resolve().parents[1] / "market"
 venues = (MARKET / "venues.json").read_text(encoding="utf-8")
 coins = (MARKET / "coins.json").read_text(encoding="utf-8")
 relay_url = "/api/coindcx"
-scripts = "\n".join((MARKET / name).read_text(encoding="utf-8")
-                    for name in ("streams.js", "arbitrage.js", "controls.js", "dashboard.js"))
-template = (P1 + P2 + P3).replace("__LIVE_SCRIPTS__",
-    "<script>(()=>{\nconst VENUES=" + venues + ";\nconst COINS=" + coins + ";\nconst RELAY_URL=__RELAY_URL__;\n" + scripts + "\n})();</script>")
+def page(markup, modules):
+    scripts = "\n".join((MARKET / name).read_text(encoding="utf-8") for name in modules)
+    return markup.replace("__LIVE_SCRIPTS__",
+        "<script>(()=>{\nconst VENUES=" + venues + ";\nconst COINS=" + coins +
+        ";\nconst RELAY_URL=__RELAY_URL__;\n" + scripts + "\n})();</script>")
+
+
+shared = ("streams.js", "feed-client.js")
+monitor = page(P1 + "</style>" + (MARKET / "monitor.html").read_text(encoding="utf-8"),
+               (*shared, "price-gaps.js", "price-board.js"))
+template = page(P1 + P2 + P3, (*shared, "arbitrage.js", "controls.js", "dashboard.js"))
 
 
 def scan():
@@ -48,6 +56,9 @@ class handler(BaseHTTPRequestHandler):
         try:
             if "kucoin" in params:
                 body = json.dumps(kucoin_url())
+            elif "prices" in params:
+                body = json.dumps(price_snapshot(json.loads(coins)), allow_nan=False)
+                cache = "public, s-maxage=4"
             elif "p2p" in params:
                 body = json.dumps(p2p_offers(), allow_nan=False)
                 cache = "public, s-maxage=10"
@@ -60,7 +71,8 @@ class handler(BaseHTTPRequestHandler):
             else:
                 meta = meta_of([], 0, len(SRCS), 0)
                 meta["err"] = ""
-                body = template.replace("__DATA__", "[]").replace("__META__", json.dumps(meta))
+                body = (template.replace("__DATA__", "[]").replace("__META__", json.dumps(meta))
+                        if params.get("view") == ["routes"] else monitor)
                 body = body.replace("__RELAY_URL__", json.dumps(relay_url))
                 content_type = "text/html; charset=utf-8"
         except Exception:
