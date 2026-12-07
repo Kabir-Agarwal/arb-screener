@@ -66,12 +66,14 @@ function allOpportunities(spot,now){
   }
   for(const r of cycles(spot,settings,now)) if(r.gross>0) pool.push(r);
   pool.sort((x,y)=>(y.net??-1e9)-(x.net??-1e9));
-  const seen=new Set(), out=[];
+  const seen=new Map(), out=[];
   for(const r of pool){
+    const loop=r.kind==='Triangular'||r.kind==='Cross-quote';
     const vs=[...new Set(r.steps.filter(s=>s.p).map(s=>s.venue))].sort().join('+');
-    const key=r.kind+'|'+r.coin+'|'+vs;
-    if(seen.has(key)) continue;
-    seen.add(key); out.push(r);
+    const key=loop?(r.kind+'|'+r.coin+'|'+vs):(r.kind+'|'+vs);
+    const prev=seen.get(key);
+    if(prev){ prev._more=(prev._more||0)+1; continue; }
+    seen.set(key,r); out.push(r);
   }
   return out;
 }
@@ -89,7 +91,7 @@ function oppRow(r,rank){
   const cls=green?' class=gm':(r.net>0?'':' class=dm');
   const badge=green?' <span class=badge>&#10003; TRADABLE</span>':'';
   const note=green?'live net &gt; 0 · confirm P2P offer + pre-fund to lock it':esc(r.reasons[0]||'');
-  return '<tr'+cls+'><td class=rk>'+rank+'</td><td><b>'+esc(r.coin)+'</b></td><td>'+esc(r.kind)+'</td>'+
+  return '<tr'+cls+'><td class=rk>'+rank+'</td><td><b>'+esc(r.coin)+'</b>'+(r._more?' <span class=q>+'+r._more+' more coins, same route</span>':'')+'</td><td>'+esc(r.kind)+'</td>'+
     '<td class="n'+(r.net>0?' g':'')+'">'+percent(r.net)+badge+'</td>'+
     '<td class=n>'+profStr+'</td><td class=n>'+capStr+'</td>'+
     '<td class=n>'+percent(r.gross)+'</td><td>'+where+'</td>'+
