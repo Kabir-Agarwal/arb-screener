@@ -114,8 +114,17 @@ function render(){
   el('oppHint').textContent='All pure-arb types pooled (spatial, INR routed, triangular, cross-quote), de-duped, best net first. Net = after fees, 0.5% slippage per leg, 1% TDS on INR sells, and the live P2P rate. "Capital req." is the ₹ you deploy on the shown size; pre-funding both sides is roughly double.';
   el('oppRows').innerHTML=opps.map((r,i)=>oppRow(r,i+1)).join('')||'<tr><td colspan=9>No positive price gap on any live venue right now.</td></tr>';
   const live=opps.filter(tradableNow);
-  const tot=live.reduce((a,r)=>{const k=toINR(r.profit!=null?r.profit:r.indicativeProfit,r.start);return a+(k||0);},0);
-  if(el('totProfit')) el('totProfit').innerHTML='Max profit now<b>'+rupee(tot)+'</b>'+live.length+' tradable &middot; sum';
+  const val=r=>toINR(r.profit!=null?r.profit:r.indicativeProfit,r.start)||0;
+  const capv=r=>toINR(r.capSize,r.start)||0;
+  const usesP2P=r=>r.steps.some(s=>s.ad);
+  const p2pLive=live.filter(usesP2P).sort((a,b)=>val(b)-val(a));
+  const indep=live.filter(r=>!usesP2P(r));
+  const bestP2P=p2pLive[0];
+  const totProf=(bestP2P?val(bestP2P):0)+indep.reduce((a,r)=>a+val(r),0);
+  const totCap=(bestP2P?capv(bestP2P):0)+indep.reduce((a,r)=>a+capv(r),0);
+  if(el('totProfit')) el('totProfit').innerHTML=live.length
+    ?'<span class=tl>&#9650; Total max profit right now</span><b>'+rupee(totProf)+'</b><span class=tc2>deploy '+rupee(totCap)+' &middot; '+live.length+' live trade'+(live.length>1?'s':'')+(p2pLive.length>1?' &middot; same P2P offer, so only the best 1 of '+p2pLive.length+' counts':'')+'</span>'
+    :'<span class=tl>&#9650; Total max profit right now</span><b>&#8377;0</b><span class=tc2>nothing tradable this second</span>';
   el('wshead').innerHTML='<tr><th class=rk>#</th><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
   const matrix=[];
   COINS.forEach((coin,i)=>{
