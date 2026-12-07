@@ -21,6 +21,30 @@ const MARKET_BLOCK=new Set(['quotes out of sync','low 24h volume','24h volume un
 const tradableNow=r=>!!(r&&r.net>0&&r.capSize!=null&&r.capSize>0&&!r.reasons.some(x=>MARKET_BLOCK.has(x)));
 const rupee=k=>'₹'+(Math.abs(k)>=1?Number(k).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):Number(k).toPrecision(3));
 const profR=(v,q)=>{const k=toINR(v,q);return k!=null?rupee(k):format.format(v)+' '+q;};
+const PKEY='arbPaper_v1';
+const loadPaper=()=>{try{return JSON.parse(localStorage.getItem(PKEY))||null}catch(e){return null}};
+const savePaper=p=>{try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}};
+let paper=loadPaper()||{start:100000,pnl:0,trades:0,last:0,tiers:{riskless:0}};
+function bookPaper(best){
+  if(!best) return;
+  const now=Date.now();
+  if(now-(paper.last||0)<60000) return;
+  const prof=toINR(best.profit!=null?best.profit:best.indicativeProfit,best.start);
+  if(!(prof>0)) return;
+  paper.pnl+=prof; paper.trades++; paper.last=now;
+  paper.tiers=paper.tiers||{}; paper.tiers.riskless=(paper.tiers.riskless||0)+prof;
+  savePaper(paper);
+}
+function renderPaper(){
+  const box=el('paper'); if(!box) return;
+  const cur=paper.start+paper.pnl;
+  box.innerHTML='<span class=tl>Paper P&amp;L &middot; riskless arb</span>'+
+    '<div class=prow>Capital now <b>'+rupee(cur)+'</b> <span class=psub>(start '+rupee(paper.start)+' + P&amp;L '+rupee(paper.pnl)+')</span></div>'+
+    '<div class=psub>'+paper.trades+' paper trades &middot; start <input id=pstart type=number value="'+paper.start+'" style="width:96px"> &middot; <button id=preset type=button>reset</button></div>'+
+    '<div class=psub>Sim: books the single best live tradable trade once a minute, only while this page is open. Optimistic, paper only &mdash; not real fills.</div>';
+  const si=el('pstart'); if(si) si.onchange=()=>{paper.start=Number(si.value)||0;savePaper(paper);renderPaper();};
+  const rb=el('preset'); if(rb) rb.onclick=()=>{paper={start:paper.start,pnl:0,trades:0,last:0,tiers:{riskless:0}};savePaper(paper);renderPaper();};
+}
 
 const percent=n=>Number.isFinite(n)?n.toFixed(3)+'%':'—';
 function maxProfit(r){
@@ -127,6 +151,8 @@ function render(){
   if(el('totProfit')) el('totProfit').innerHTML=live.length
     ?'<span class=tl>&#9650; Total max profit right now</span><b>'+rupee(totProf)+'</b><span class=tc2>deploy '+rupee(totCap)+' &middot; '+live.length+' live trade'+(live.length>1?'s':'')+(p2pLive.length>1?' &middot; same P2P offer, so only the best 1 of '+p2pLive.length+' counts':'')+'</span>'
     :'<span class=tl>&#9650; Total max profit right now</span><b>&#8377;0</b><span class=tc2>nothing tradable this second</span>';
+  bookPaper(live.slice().sort((a,b)=>val(b)-val(a))[0]);
+  renderPaper();
   el('wshead').innerHTML='<tr><th class=rk>#</th><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
   const matrix=[];
   COINS.forEach((coin,i)=>{
