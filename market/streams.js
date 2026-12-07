@@ -74,12 +74,14 @@ stream('BuyUcoin','wss://ws.buyucoin.com/market',ctx=>{
   if(j.nsp?.startsWith('liveOrders_') && Number(j.data?.size)>0)
     publish('BuyUcoin','Spot',j.nsp.slice(11),null,null,j.data.price,j.data.time,'order');
 });
-// Coin priced in each stable (linear - scales to many coins) + majors/stables cross pairs for triangular.
+// Coin priced in each stable (linear) + coin priced in BTC/ETH/BNB bridge legs (enables full triangular) + stable/major cross. All real pairs, stays well under the 1024-stream cap.
 stream('Binance','wss://data-stream.binance.vision/ws',ctx=>{
   const stables=['USDT','USDC','FDUSD','TUSD','DAI'];
-  const cross=['BTC','ETH','BNB','SOL'].filter(c=>COINS.includes(c)).concat(stables);
+  const bases=['BTC','ETH','BNB'];
+  const cross=[...bases,'SOL'].filter(c=>COINS.includes(c)).concat(stables);
   const set=new Set();
   for(const c of COINS) for(const s of stables) set.add(c+s);
+  for(const c of COINS) for(const b of bases) if(c!==b) set.add(c+b);
   for(const a of cross) for(const b of cross) if(a!==b) set.add(a+b);
   ctx.send({method:'SUBSCRIBE',params:[...set].map(s=>s.toLowerCase()+'@bookTicker'),id:1});
 },d=>{if(d.s) spot('Binance',d.s,d.b,d.a,null,null,d.B,d.A);});
