@@ -19,10 +19,12 @@ const format=new Intl.NumberFormat(undefined,{maximumSignificantDigits:8});
 const toINR=(px,quote)=>{const u=usdValue(quote),inr=usdValue('INR');return u>0&&inr>0?px*u/inr:null;};
 const MARKET_BLOCK=new Set(['quotes out of sync','low 24h volume','24h volume unavailable','book size unavailable','USD valuation unavailable','P2P capacity unavailable','P2P limits unavailable','below P2P minimum','Indian account route unverified','fee unknown']);
 const tradableNow=r=>!!(r&&r.net>0&&r.capSize!=null&&r.capSize>0&&!r.reasons.some(x=>MARKET_BLOCK.has(x)));
+const rupee=k=>'₹'+(Math.abs(k)>=1?Number(k).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):Number(k).toPrecision(3));
+const profR=(v,q)=>{const k=toINR(v,q);return k!=null?rupee(k):format.format(v)+' '+q;};
 
 const percent=n=>Number.isFinite(n)?n.toFixed(3)+'%':'—';
 function maxProfit(r){
-  const inr=v=>{const k=toINR(v,r.start);return k!=null?'₹'+format.format(k):format.format(v)+' '+r.start;};
+  const inr=v=>{const k=toINR(v,r.start);return k!=null?rupee(k):format.format(v)+' '+r.start;};
   if(r.profit!=null) return inr(r.profit)+'<span class=q> on '+format.format(r.size)+' '+r.start+'</span>';
   if(r.indicativeProfit!=null) return '~'+inr(r.indicativeProfit)+'<span class=q> indicative · cap '+format.format(r.capSize)+' '+r.start+'</span>';
   return '—';
@@ -35,7 +37,7 @@ function renderBest(r){
   const b=r.steps.find(x=>x.side==='buy'), s=r.steps.find(x=>x.side==='sell'), ad=r.steps.find(x=>x.ad);
   const m=(v,q)=>{const k=toINR(v,q);return k!=null?'₹'+format.format(k):format.format(v)+' '+q;};
   const p=r.profit!=null?r.profit:r.indicativeProfit;
-  const pStr=p==null?'—':(r.profit!=null?'':'~')+(toINR(p,r.start)!=null?'₹'+format.format(toINR(p,r.start)):format.format(p)+' '+r.start);
+  const pStr=p==null?'—':(r.profit!=null?'':'~')+profR(p,r.start);
   const size=r.size!=null?format.format(r.size)+' '+r.start:(r.capSize!=null?'up to '+format.format(r.capSize)+' '+r.start:'—');
   const line=(loop||!b||!s||!b.p||!s.p)?esc(r.steps[0].venue)+' loop: '+esc([r.start,...r.steps.map(x=>x.to)].join(' → ')):'BUY '+esc(b.venue)+' @ '+m(b.p.ask,b.p.quote)+' &rarr; SELL '+esc(s.venue)+' @ '+m(s.p.bid,s.p.quote)+(ad?' &middot; P2P '+format.format(ad.ad.rate)+' ₹/USDT':'');
   box.innerHTML='<span class=lbl>&#9654; Best arbitrage right now'+(green?' <span class=badge>&#10003; TRADABLE NOW</span>':'')+'</span>'+
@@ -81,8 +83,8 @@ function oppRow(r,rank){
   const action=loop?esc([r.start,...r.steps.map(s=>s.to)].join(' → '))
     :'Buy '+money(buy.p.ask,buy.p.quote)+' &rarr; Sell '+money(sell.p.bid,sell.p.quote)+(ad?' · P2P '+format.format(ad.ad.rate)+' ₹/USDT':'');
   const prof=r.profit!=null?r.profit:r.indicativeProfit;
-  const profStr=prof==null?'—':(r.profit!=null?'':'~')+money(prof,r.start);
-  const capStr=r.capSize!=null?money(r.capSize,r.start):'—';
+  const profStr=prof==null?'—':(r.profit!=null?'':'~')+profR(prof,r.start);
+  const capStr=r.capSize!=null?profR(r.capSize,r.start):'—';
   const green=tradableNow(r);
   const cls=green?' class=gm':(r.net>0?'':' class=dm');
   const badge=green?' <span class=badge>&#10003; TRADABLE</span>':'';
@@ -113,7 +115,7 @@ function render(){
   el('oppRows').innerHTML=opps.map((r,i)=>oppRow(r,i+1)).join('')||'<tr><td colspan=9>No positive price gap on any live venue right now.</td></tr>';
   const live=opps.filter(tradableNow);
   const tot=live.reduce((a,r)=>{const k=toINR(r.profit!=null?r.profit:r.indicativeProfit,r.start);return a+(k||0);},0);
-  if(el('totProfit')) el('totProfit').innerHTML='Max profit now<b>₹'+format.format(tot)+'</b>'+live.length+' tradable &middot; sum';
+  if(el('totProfit')) el('totProfit').innerHTML='Max profit now<b>'+rupee(tot)+'</b>'+live.length+' tradable &middot; sum';
   el('wshead').innerHTML='<tr><th class=rk>#</th><th>Coin</th>'+venues.map(v=>'<th class=n>'+esc(v)+'</th>').join('')+'</tr>';
   const matrix=[];
   COINS.forEach((coin,i)=>{
