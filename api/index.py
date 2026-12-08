@@ -55,7 +55,7 @@ h1{font-size:19px;margin:0 0 4px}.sub{color:#8b9aa8;font-size:13px;line-height:1
 let n=0;const el=id=>document.getElementById(id);
 async function tick(){
   try{
-    const r=await fetch('?scanlog&t='+Date.now(),{cache:'no-store'});
+    const r=await fetch('?scanlog=1&t='+Date.now(),{cache:'no-store'});
     const d=await r.json();
     if(d.ok){
       if(d.saved){n++;el('count').textContent=n;}
