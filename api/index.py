@@ -32,6 +32,44 @@ monitor = page(P1 + "</style>" + (MARKET / "monitor.html").read_text(encoding="u
 template = page(P1 + P2 + P3, (*shared, "arbitrage.js", "controls.js", "dashboard.js"))
 
 
+LOGGER_PAGE = """<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Arb Live Logger</title><style>
+body{margin:0;background:#0a0e14;color:#e6edf3;font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:24px 16px}
+h1{font-size:19px;margin:0 0 4px}.sub{color:#8b9aa8;font-size:13px;line-height:1.5}
+.card{background:#121820;border:1px solid #1e2730;border-radius:12px;padding:16px;margin:14px 0}
+.k{color:#8b9aa8;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.v{font:600 26px ui-monospace,Menlo,monospace;margin-top:3px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#36d399;margin-right:7px;animation:pl 2s infinite;vertical-align:middle}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.3}}
+.row{display:flex;gap:12px}.row .card{flex:1}small{color:#8b9aa8}.err{color:#f87171}
+#log{font:12px ui-monospace,Menlo,monospace;color:#8b9aa8;white-space:pre-wrap;max-height:42vh;overflow:auto;margin-top:6px}
+</style></head><body><div class=wrap>
+<h1><span class=dot></span>Arb Live Logger</h1>
+<div class=sub>Keep this tab open on any device. Every ~30s it records one tradable-moment reading to your database. The scan runs on the server, so it works even where your network can't reach Binance.</div>
+<div class=row><div class=card><div class=k>Readings saved</div><div class=v id=count>0</div></div>
+<div class=card><div class=k>Funded now (profit)</div><div class=v id=profit>&mdash;</div></div></div>
+<div class=card><div class=k>Status</div><div class=v id=status style=font-size:16px>starting&hellip;</div><small id=detail></small></div>
+<div class=card><div class=k>Recent</div><div id=log></div></div>
+</div><script>
+let n=0;const el=id=>document.getElementById(id);
+async function tick(){
+  try{
+    const r=await fetch('?scanlog&t='+Date.now(),{cache:'no-store'});
+    const d=await r.json();
+    if(d.ok){
+      if(d.saved){n++;el('count').textContent=n;}
+      el('profit').textContent='Rs'+d.profit+'  ('+d.funded_k+')';
+      el('status').textContent=d.saved?'recording':'scan ok, save failed';el('status').className='v'+(d.saved?'':' err');
+      el('detail').textContent='p2p Rs'+d.p2p_rate+' \\u00b7 pool Rs'+d.pool+(d.save_err?' \\u00b7 '+d.save_err:'');
+      el('log').textContent=(new Date().toLocaleTimeString()+'  funded '+d.funded_k+'  Rs'+d.profit+'  '+(d.coins||'none')+'\\n'+el('log').textContent).slice(0,4000);
+    }else{el('status').textContent='scan failed';el('status').className='v err';el('detail').textContent=d.err||'';}
+  }catch(e){el('status').textContent='network error';el('status').className='v err';el('detail').textContent=String(e).slice(0,80);}
+}
+tick();setInterval(tick,30000);
+</script></body></html>"""
+
+
 def scan():
     start = time.monotonic()
     rows, active, total = fetch()
@@ -68,6 +106,14 @@ class handler(BaseHTTPRequestHandler):
             elif "json" in params:
                 body = json.dumps(scan(), separators=(",", ":"))
                 cache = "public, s-maxage=3"
+            elif "scanlog" in params:
+                from arblog import log_reading
+                body = json.dumps(log_reading())
+                cache = "no-store"
+            elif params.get("view") == ["logger"]:
+                body = LOGGER_PAGE
+                content_type = "text/html; charset=utf-8"
+                cache = "no-store"
             else:
                 meta = meta_of([], 0, len(SRCS), 0)
                 meta["err"] = ""
